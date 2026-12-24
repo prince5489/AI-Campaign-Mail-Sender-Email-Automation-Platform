@@ -1,11 +1,21 @@
 services:
   - type: web
     name: emailpro-ai-api
-    env: node
-    buildCommand: npm run setup && npm --prefix client run build
-    startCommand: npm start
+    runtime: node
+    plan: free
+    buildCommand: npm --prefix server ci --ignore-scripts && npm --prefix client ci --include=dev && npm --prefix client run build
+    startCommand: node server/server.js
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: 5000
+      - key: NODE_VERSION
+        value: "22"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
+      - key: OWNER_EMAIL
+        sync: false
+      - key: INITIAL_PASSWORD
+        sync: false

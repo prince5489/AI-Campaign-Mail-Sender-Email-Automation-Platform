@@ -20,21 +20,7 @@ export const protect = async (req, res, next) => {
     }
   }
 
-  // Fallback demo user if no token provided during testing
-  if (!token) {
-    let defaultUser = await User.findOne({ email: 'admin@emailpro.ai' });
-    if (!defaultUser) {
-      defaultUser = await User.create({
-        name: 'Alex Rivera (Admin)',
-        email: 'admin@emailpro.ai',
-        password: 'password123',
-        role: 'Admin',
-        companyName: 'EmailPro AI Corp',
-      });
-    }
-    req.user = defaultUser;
-    return next();
-  }
+  return res.status(401).json({ message: 'Sign in required' });
 };
 
 export const authorize = (...roles) => {

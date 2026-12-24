@@ -5,7 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { connectDB } from './config/db.js';
 import { errorHandler } from './middleware/errorHandler.js';
-import { seedDatabase } from './utils/seeder.js';
+import User from './models/User.js';
 import { startScheduledEmailRunner } from './services/mailerService.js';
 
 // Route Imports
@@ -38,10 +38,26 @@ app.use(express.urlencoded({ extended: true, limit: '20mb' }));
 // Static directory for file upload attachments
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// Connect Database & Seed initial data
+const production = process.env.NODE_ENV === 'production';
+const { MONGODB_URI, JWT_SECRET, OWNER_EMAIL, INITIAL_PASSWORD } = process.env;
+if (production && (!MONGODB_URI || !OWNER_EMAIL || !(JWT_SECRET?.length >= 32))) {
+  throw new Error('Missing production database, owner email or JWT secret');
+}
 await connectDB();
-await seedDatabase();
-startScheduledEmailRunner();
+if (production) {
+  const email = OWNER_EMAIL.trim().toLowerCase();
+  if (!(await User.exists({ email }))) {
+    if (!(INITIAL_PASSWORD?.length >= 16)) throw new Error('Set a strong initial owner password');
+    await User.create({ name: 'Owner', email, password: INITIAL_PASSWORD, role: 'Admin' });
+  }
+  app.use('/api/auth', (req, res, next) => {
+    if (req.path === '/profile') return next();
+    if (req.path === '/login' && typeof req.body?.email === 'string' &&
+        req.body.email === email && typeof req.body.password === 'string') return next();
+    res.sendStatus(403);
+  });
+}
+if (process.env.ENABLE_SCHEDULED_EMAILS === 'true') startScheduledEmailRunner();
 
 // Mount API Routes
 app.use('/api/auth', authRoutes);
@@ -68,6 +84,13 @@ app.get('/api/health', (req, res) => {
     version: '2.5.0',
   });
 });
+
+if (production) {
+  const dist = path.resolve(__dirname, '../client/dist');
+  app.use('/api', (req, res) => res.sendStatus(404));
+  app.use(express.static(dist));
+  app.get('*', (req, res) => res.sendFile(path.join(dist, 'index.html')));
+}
 
 // Centralized Error Handler
 app.use(errorHandler);

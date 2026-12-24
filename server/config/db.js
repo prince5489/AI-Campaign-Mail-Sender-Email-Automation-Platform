@@ -14,6 +14,7 @@ export const connectDB = async () => {
     console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
     return conn;
   } catch (error) {
+    if (process.env.NODE_ENV === 'production') throw new Error('Database connection failed');
     console.log(`ℹ️ MongoDB Notice: Standard daemon not reachable. Attempting resilient Standalone Mode (in-memory)...`);
     try {
       const { MongoMemoryServer } = await import('mongodb-memory-server');

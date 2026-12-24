@@ -1,5 +1,5 @@
 # EmailPro AI Full Stack Production Dockerfile
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 
 WORKDIR /app
 
@@ -22,4 +22,4 @@ EXPOSE 5000
 
 ENV NODE_ENV=production
 
-CMD ["npm", "start"]
+CMD ["node", "server/server.js"]

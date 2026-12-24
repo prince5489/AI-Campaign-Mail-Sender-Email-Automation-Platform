@@ -22,7 +22,7 @@ export const registerUser = async (req, res) => {
       name,
       email,
       password,
-      role: role || 'User',
+      role: 'User',
       companyName: companyName || 'My Organization',
     });
 

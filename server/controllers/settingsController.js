@@ -1,5 +1,13 @@
 import Settings from '../models/Settings.js';
 
+function publicSettings(settings) {
+  const data = settings.toObject();
+  delete data.geminiApiKey;
+  delete data.googleOAuth;
+  if (data.smtpSettings) delete data.smtpSettings.pass;
+  return data;
+}
+
 export const getSettings = async (req, res) => {
   try {
     const userId = req.user?._id;
@@ -8,7 +16,6 @@ export const getSettings = async (req, res) => {
     if (!settings) {
       settings = await Settings.create({
         userId,
-        geminiApiKey: process.env.GEMINI_API_KEY || '',
         smtpSettings: {
           provider: 'SMTP',
           host: 'smtp.gmail.com',
@@ -24,7 +31,7 @@ export const getSettings = async (req, res) => {
       });
     }
 
-    res.json(settings);
+    res.json(publicSettings(settings));
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -35,14 +42,17 @@ export const updateSettings = async (req, res) => {
     const userId = req.user?._id;
     let settings = await Settings.findOne({ userId });
 
-    if (!settings) {
-      settings = new Settings({ userId, ...req.body });
-    } else {
-      Object.assign(settings, req.body);
+    settings ??= new Settings({ userId });
+    for (const key of ['geminiApiKey', 'defaultSignature', 'defaultSubject', 'dailyLimit', 'sendDelay', 'timezone']) {
+      if (req.body[key] !== undefined && (key !== 'geminiApiKey' || req.body[key])) settings.set(key, req.body[key]);
+    }
+    for (const [key, value] of Object.entries(req.body.smtpSettings || {})) {
+      if (!['provider','host','port','user','pass','secure','fromName','fromEmail'].includes(key)) continue;
+      if (key !== 'pass' || value) settings.set('smtpSettings.' + key, value);
     }
 
     const updated = await settings.save();
-    res.json(updated);
+    res.json(publicSettings(updated));
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.DS_Store
+uploads/
+*.log
+
+*.pem
+*.key
+
+.git
+**/.env*
+**/node_modules
+**/dist
+**/uploads
