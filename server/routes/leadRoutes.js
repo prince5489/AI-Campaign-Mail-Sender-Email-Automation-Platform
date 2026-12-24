@@ -1,0 +1,35 @@
+import express from 'express';
+import multer from 'multer';
+import { discoverLeads } from '../controllers/leadDiscoveryController.js';
+import {
+  getLeads,
+  getLeadById,
+  createLead,
+  updateLead,
+  deleteLead,
+  bulkDeleteLeads,
+  importLeads,
+  exportLeads,
+} from '../controllers/leadController.js';
+import { protect } from '../middleware/authMiddleware.js';
+
+const upload = multer();
+const router = express.Router();
+
+router.use(protect);
+
+router.post('/discover', discoverLeads);
+router.route('/bulk-delete').post(bulkDeleteLeads);
+router.route('/import').post(upload.single('file'), importLeads);
+router.route('/export').get(exportLeads);
+
+router.route('/')
+  .get(getLeads)
+  .post(createLead);
+
+router.route('/:id')
+  .get(getLeadById)
+  .put(updateLead)
+  .delete(deleteLead);
+
+export default router;
