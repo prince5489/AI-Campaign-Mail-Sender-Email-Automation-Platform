@@ -6,7 +6,7 @@ import { sendEmail } from '../services/mailerService.js';
 export const sendQuickEmail = async (req, res) => {
   try {
     const { to, subject, body } = req.body;
-    if (!to || !subject || !body) {
+    if (typeof to !== 'string' || !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(to) || !subject?.trim?.() || !body?.trim?.()) {
       return res.status(400).json({ message: 'Recipient email, subject, and body are required' });
     }
 
@@ -18,10 +18,11 @@ export const sendQuickEmail = async (req, res) => {
       userId: req.user?._id,
     });
 
+    if (result.limited) return res.status(429).json({ message: result.error });
     if (result.success) {
       res.json({ success: true, message: 'Email dispatched successfully', result });
     } else {
-      res.status(500).json({ success: false, message: result.error });
+      res.status(result.missingSettings ? 400 : 502).json({ success: false, message: result.missingSettings ? result.error : 'Mail server rejected delivery. Check your SMTP settings and email logs.' });
     }
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -37,6 +38,7 @@ export const getEmailLogs = async (req, res) => {
 
     const query = req.user?._id ? { userId: req.user._id } : {};
 
+    if (req.query.status && req.query.status !== 'All') query.status = req.query.status;
     const total = await EmailLog.countDocuments(query);
     const logs = await EmailLog.find(query)
       .populate('campaignId', 'name')
@@ -55,12 +57,10 @@ export const getEmailLogs = async (req, res) => {
 export const trackOpen = async (req, res) => {
   try {
     const { trackingId } = req.params;
-    const log = await EmailLog.findOne({ trackingId });
-
-    if (log && log.status !== 'Opened') {
-      log.status = 'Opened';
-      log.openedAt = new Date();
-      await log.save();
+    const log = await EmailLog.findOneAndUpdate(
+      { trackingId, openedAt: null, status: { $in: ['Sent','Delivered'] } },
+      { $set: { status: 'Opened', openedAt: new Date() } });
+    if (log) {
 
       if (log.campaignId) {
         await Campaign.findByIdAndUpdate(log.campaignId, {
@@ -89,23 +89,20 @@ export const trackOpen = async (req, res) => {
 export const trackClick = async (req, res) => {
   try {
     const { trackingId } = req.params;
-    const targetUrl = req.query.url || 'https://emailpro.ai';
-
-    const log = await EmailLog.findOne({ trackingId });
-    if (log) {
-      log.status = 'Clicked';
-      log.clickedAt = new Date();
-      await log.save();
-
-      if (log.campaignId) {
-        await Campaign.findByIdAndUpdate(log.campaignId, {
-          $inc: { 'stats.clicked': 1 },
-        });
-      }
+    const target = new URL(req.query.url);
+    if (!['http:', 'https:'].includes(target.protocol)) return res.sendStatus(400);
+    if (!await EmailLog.exists({ trackingId, trackedLinks: target.href })) return res.sendStatus(404);
+    const log = await EmailLog.findOneAndUpdate(
+      { trackingId, clickedAt: null, status: { $in: ['Sent','Delivered','Opened'] } },
+      [{ $set: { status: 'Clicked', clickedAt: '$$NOW', openedAt: { $ifNull: ['$openedAt', '$$NOW'] } } }]);
+    if (!log && !await EmailLog.exists({ trackingId, status: 'Clicked' })) return res.sendStatus(404);
+    if (log?.campaignId) {
+      await Campaign.findByIdAndUpdate(log.campaignId, {
+        $inc: { 'stats.clicked': 1, 'stats.opened': log.openedAt ? 0 : 1 }
+      });
     }
-
-    res.redirect(targetUrl);
-  } catch (error) {
-    res.redirect('https://emailpro.ai');
+    res.redirect(target.href);
+  } catch {
+    res.sendStatus(400);
   }
 };

@@ -1,3 +1,4 @@
+import Settings from '../models/Settings.js';
 import Contact from '../models/Contact.js';
 import { validateAndCleanContactBatch, validateEmailAddress } from '../services/emailValidationService.js';
 import { extractEmailsFromWebsite } from '../services/leadDiscoveryService.js';
@@ -19,9 +20,9 @@ export const getContacts = async (req, res) => {
 
     if (search) {
       query.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } },
-        { company: { $regex: search, $options: 'i' } },
+        { name: { $regex: String(search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } },
+        { email: { $regex: String(search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } },
+        { company: { $regex: String(search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } },
       ];
     }
 
@@ -65,6 +66,10 @@ export const createContact = async (req, res) => {
 
     const validation = await validateEmailAddress(email);
     
+    if (!validation.regexValid) return res.status(400).json({ message: 'Enter a valid email address' });
+    if (await Contact.exists({ userId: req.user._id, email: validation.email })) {
+      return res.status(409).json({ message: 'This email is already saved' });
+    }
     const contact = await Contact.create({
       name: name || email.split('@')[0],
       email: validation.email,
@@ -97,12 +102,25 @@ export const createContact = async (req, res) => {
 // Update Contact
 export const updateContact = async (req, res) => {
   try {
-    const contact = await Contact.findById(req.params.id);
+    const contact = await Contact.findOne({ _id: req.params.id, userId: req.user._id });
     if (!contact) {
       return res.status(404).json({ message: 'Contact not found' });
     }
 
-    Object.assign(contact, req.body);
+    if (req.body.email !== undefined && req.body.email !== contact.email) {
+      const validation = await validateEmailAddress(req.body.email);
+      if (!validation.regexValid) return res.status(400).json({ message: 'Invalid email' });
+      if (await Contact.exists({ userId: req.user._id, email: validation.email, _id: { $ne: contact._id } })) {
+        return res.status(409).json({ message: 'This email is already saved' });
+      }
+      contact.email = validation.email;
+      contact.status = validation.status;
+      contact.validationDetails = validation;
+      contact.emailType = /@(gmail|yahoo|hotmail)\./.test(contact.email) ? 'Personal' : 'Business';
+    }
+    for (const key of ['name','company','phone','website','country','category','tags','notes','linkedIn','source']) {
+      if (req.body[key] !== undefined) contact.set(key,req.body[key]);
+    }
     const updated = await contact.save();
     res.json(updated);
   } catch (error) {
@@ -113,7 +131,7 @@ export const updateContact = async (req, res) => {
 // Delete Contact
 export const deleteContact = async (req, res) => {
   try {
-    const contact = await Contact.findById(req.params.id);
+    const contact = await Contact.findOne({ _id: req.params.id, userId: req.user._id });
     if (!contact) {
       return res.status(404).json({ message: 'Contact not found' });
     }
@@ -133,7 +151,7 @@ export const bulkDeleteContacts = async (req, res) => {
       return res.status(400).json({ message: 'Please provide an array of contact IDs' });
     }
 
-    await Contact.deleteMany({ _id: { $in: ids } });
+    await Contact.deleteMany({ userId: req.user._id, _id: { $in: ids } });
     res.json({ message: `Successfully deleted ${ids.length} contacts` });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -148,7 +166,13 @@ export const importCSVContacts = async (req, res) => {
       return res.status(400).json({ message: 'No contacts provided for import' });
     }
 
-    const cleanedBatch = await validateAndCleanContactBatch(contacts);
+    const valid = contacts.filter(c => typeof c?.email === 'string' &&
+      /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(c.email.trim()));
+    const cleanedBatch = await validateAndCleanContactBatch(valid, removeDuplicates);
+    const categories = Contact.schema.path('category').enumValues;
+    for (const row of cleanedBatch) {
+      row.category = categories.find(c => c.toLowerCase() === String(row.category).trim().toLowerCase()) || 'Business';
+    }
 
     let finalToInsert = cleanedBatch;
     if (removeDuplicates && req.user?._id) {
@@ -169,7 +193,8 @@ export const importCSVContacts = async (req, res) => {
     res.json({
       success: true,
       importedCount: inserted.length,
-      skippedDuplicates: cleanedBatch.length - inserted.length,
+      skippedDuplicates: valid.length - inserted.length,
+      skippedInvalid: contacts.length - valid.length,
       contacts: inserted,
     });
   } catch (error) {
@@ -196,11 +221,13 @@ export const extractEmailsController = async (req, res) => {
 export const batchClassifyContacts = async (req, res) => {
   try {
     const { contactIds } = req.body;
-    const contacts = await Contact.find({ _id: { $in: contactIds } });
+    const contacts = await Contact.find({ userId: req.user._id, _id: { $in: contactIds } });
 
+    const settings = await Settings.findOne({ userId: req.user._id });
     const updated = [];
     for (const c of contacts) {
       const category = await classifyContactAI({
+        userApiKey: settings?.geminiApiKey,
         company: c.company,
         email: c.email,
         website: c.website,

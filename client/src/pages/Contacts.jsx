@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
-const Contacts = () => {
+const Contacts = ({ initialSearch = '' }) => {
   const [contacts, setContacts] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -31,7 +31,7 @@ const Contacts = () => {
   const [loading, setLoading] = useState(true);
 
   // Filters
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const [category, setCategory] = useState('All');
   const [emailType, setEmailType] = useState('All');
   const [status, setStatus] = useState('All');
@@ -68,9 +68,11 @@ const Contacts = () => {
       if (status !== 'All') params.status = status;
 
       const { data } = await api.get('/contacts', { params });
+      setSelectedIds([]);
       setContacts(data.contacts || []);
       setTotal(data.total || 0);
       setPages(data.pages || 1);
+      if (page > (data.pages || 1)) setPage(data.pages || 1);
     } catch (err) {
       toast.error('Failed to load contacts list');
     } finally {
@@ -80,8 +82,8 @@ const Contacts = () => {
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    setPage(1);
-    fetchContacts();
+    if (page === 1) fetchContacts();
+    else setPage(1);
   };
 
   const toggleSelect = (id) => {
@@ -118,7 +120,7 @@ const Contacts = () => {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Exported_Contacts');
     XLSX.writeFile(wb, 'EmailPro_Contacts_Export.xlsx');
-    toast.success(`Exported ${toExport.length} contacts to CSV`);
+    toast.success(`Exported ${toExport.length} contacts to Excel`);
   };
 
   const handleSaveContact = async (e) => {

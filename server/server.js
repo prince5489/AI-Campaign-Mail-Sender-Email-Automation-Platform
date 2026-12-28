@@ -36,7 +36,7 @@ app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ extended: true, limit: '20mb' }));
 
 // Static directory for file upload attachments
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
 
 const production = process.env.NODE_ENV === 'production';
 const { MONGODB_URI, JWT_SECRET, OWNER_EMAIL, INITIAL_PASSWORD } = process.env;
@@ -103,6 +103,6 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-  console.log(`🚀 EmailPro AI Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
+const server = app.listen(PORT, () => {
+  console.log(`🚀 EmailPro AI Server running in ${process.env.NODE_ENV || 'development'} mode on port ${server.address().port}`);
 });

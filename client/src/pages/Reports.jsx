@@ -51,7 +51,7 @@ const Reports = () => {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Campaign_Report');
     XLSX.writeFile(wb, `EmailPro_${period}_Report.xlsx`);
-    toast.success('Report exported to CSV');
+    toast.success('Report exported to Excel');
   };
 
   const handlePrintPDF = () => {
@@ -98,7 +98,7 @@ const Reports = () => {
             className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition-colors flex items-center gap-2"
           >
             <Download className="w-4 h-4" />
-            Export CSV
+            Export Excel
           </button>
 
           <button
@@ -117,19 +117,19 @@ const Reports = () => {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl text-white">
             <span className="text-xs text-slate-400 font-semibold block">Total Contacts</span>
-            <span className="text-2xl font-extrabold">{metrics.totalContacts || 480}</span>
+            <span className="text-2xl font-extrabold">{metrics.totalContacts ?? 0}</span>
           </div>
           <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl text-white">
             <span className="text-xs text-slate-400 font-semibold block">Emails Sent</span>
-            <span className="text-2xl font-extrabold">{metrics.emailsSent || 1250}</span>
+            <span className="text-2xl font-extrabold">{metrics.emailsSent ?? 0}</span>
           </div>
           <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl text-white">
             <span className="text-xs text-slate-400 font-semibold block">Open Rate</span>
-            <span className="text-2xl font-extrabold text-emerald-400">{metrics.openRate || 48.8}%</span>
+            <span className="text-2xl font-extrabold text-emerald-400">{metrics.openRate ?? 0}%</span>
           </div>
           <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl text-white">
             <span className="text-xs text-slate-400 font-semibold block">Click Rate</span>
-            <span className="text-2xl font-extrabold text-indigo-400">{metrics.clickRate || 18.4}%</span>
+            <span className="text-2xl font-extrabold text-indigo-400">{metrics.clickRate ?? 0}%</span>
           </div>
         </div>
 

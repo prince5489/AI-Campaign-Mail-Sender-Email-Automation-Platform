@@ -20,7 +20,7 @@ export const getSettings = async (req, res) => {
           provider: 'SMTP',
           host: 'smtp.gmail.com',
           port: 587,
-          user: 'demo@emailpro.ai',
+          user: '',
           fromName: 'EmailPro AI Team',
         },
         defaultSignature: 'Best regards,\nEmailPro AI Outreach Team',
@@ -42,6 +42,14 @@ export const updateSettings = async (req, res) => {
     const userId = req.user?._id;
     let settings = await Settings.findOne({ userId });
 
+    if (req.body.timezone !== undefined) {
+      try { new Intl.DateTimeFormat('en', { timeZone: req.body.timezone }); }
+      catch { return res.status(400).json({ message: 'Invalid timezone' }); }
+    }
+    if ((req.body.dailyLimit !== undefined && (!Number.isInteger(req.body.dailyLimit) || req.body.dailyLimit < 1)) ||
+        (req.body.sendDelay !== undefined && (!Number.isInteger(req.body.sendDelay) || req.body.sendDelay < 0))) {
+      return res.status(400).json({ message: 'Check daily limit and send delay' });
+    }
     settings ??= new Settings({ userId });
     for (const key of ['geminiApiKey', 'defaultSignature', 'defaultSubject', 'dailyLimit', 'sendDelay', 'timezone']) {
       if (req.body[key] !== undefined && (key !== 'geminiApiKey' || req.body[key])) settings.set(key, req.body[key]);

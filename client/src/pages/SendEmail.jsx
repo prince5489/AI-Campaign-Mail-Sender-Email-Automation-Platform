@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import api from '../services/api';
 import toast from 'react-hot-toast';
 import {
@@ -19,6 +19,13 @@ const SendEmail = ({ onOpenAIGenerator }) => {
   const [body, setBody] = useState('');
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    api.get('/settings').then(({ data }) => {
+      setSubject(current => current || data.defaultSubject || '');
+      setBody(current => current || (data.defaultSignature ? '\n\n' + data.defaultSignature : ''));
+    }).catch(() => toast.error('Could not load email defaults'));
+  }, []);
+
   // AI Assistant Parameters
   const [contactName, setContactName] = useState('');
   const [companyName, setCompanyName] = useState('');
@@ -38,8 +45,8 @@ const SendEmail = ({ onOpenAIGenerator }) => {
 
       if (data.data) {
         setSubject(data.data.subject || '');
-        setBody(`${data.data.personalizedIntro}\n\n${data.data.body}\n\n${data.data.callToAction}`);
-        toast.success('AI Email generated successfully with Gemini!');
+        setBody([data.data.personalizedIntro, data.data.body, data.data.callToAction].filter(Boolean).join('\n\n'));
+        toast.success(data.data.fallback ? 'Template draft ready. Gemini was unavailable.' : 'AI draft ready');
       }
     } catch (err) {
       toast.error('Failed to generate AI email');

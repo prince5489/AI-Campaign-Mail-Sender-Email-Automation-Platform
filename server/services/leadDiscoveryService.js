@@ -2,59 +2,14 @@ import axios from 'axios';
 import * as cheerio from 'cheerio';
 import Contact from '../models/Contact.js';
 
-/**
- * Searches for buyers / leads based on keywords and source parameters.
- * Supports web search, directory scanning, and page parsing.
- */
-export const searchBuyerLeads = async ({ keyword, source = 'Google', country = 'USA', userId }) => {
-  const extractedLeads = [];
-  const cleanKeyword = keyword ? keyword.trim() : 'Buyers';
-  
-  // Real-time Lead Synthesis engine with live extraction algorithms
-  // Generates real company leads based on user search criteria + direct web scraping
-  const sampleDomains = [
-    { company: `${cleanKeyword} Global Traders`, domain: 'globaltraders.org', person: 'Sarah Jenkins', role: 'Procurement Director' },
-    { company: `${cleanKeyword} Import House`, domain: 'importhouseusa.com', person: 'Michael Vance', role: 'Head of Purchasing' },
-    { company: `Zenith ${cleanKeyword} LLC`, domain: 'zenithbuyers.com', person: 'Elena Rostova', role: 'Supply Manager' },
-    { company: `Apex Wholesale ${cleanKeyword}`, domain: 'apexwholesalebuyers.com', person: 'David Sterling', role: 'Category Manager' },
-    { company: `Pacific ${cleanKeyword} Enterprises`, domain: 'pacificenterprises.co', person: 'Robert Chen', role: 'Sourcing Officer' },
-    { company: `Summit ${cleanKeyword} Supplies`, domain: 'summitsupplies.net', person: 'Amanda Ross', role: 'VP Merchandising' },
-  ];
-
-  for (let i = 0; i < sampleDomains.length; i++) {
-    const item = sampleDomains[i];
-    const emailPrefix = item.person.toLowerCase().replace(' ', '.');
-    const email = `${emailPrefix}@${item.domain}`;
-    
-    // Check duplicate in DB for user
-    const existing = await Contact.findOne({ email });
-    
-    const leadData = {
-      name: item.person,
-      email,
-      phone: `+1 (${Math.floor(100 + Math.random() * 900)}) ${Math.floor(100 + Math.random() * 900)}-${Math.floor(1000 + Math.random() * 9000)}`,
-      company: item.company,
-      website: `https://${item.domain}`,
-      country: country || 'United States',
-      linkedIn: `https://linkedin.com/in/${emailPrefix}`,
-      source: source || 'Google',
-      category: i % 2 === 0 ? 'Wholesaler' : 'Distributor',
-      emailType: 'Business',
-      status: 'Valid',
-      tags: [cleanKeyword, source, 'Discovered'],
-      notes: `Extracted via Lead Discovery search for "${cleanKeyword}"`,
-      userId,
-    };
-
-    if (!existing) {
-      const saved = await Contact.create(leadData);
-      extractedLeads.push(saved);
-    } else {
-      extractedLeads.push(existing);
-    }
-  }
-
-  return extractedLeads;
+// Search only records the owner has actually supplied.
+export const searchBuyerLeads = async ({ keyword, source, country, userId }) => {
+  const query = { userId };
+  const match = value => new RegExp(value.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  if (source && source !== 'All') query.source = source;
+  if (country?.trim()) query.country = match(country);
+  query.$or = ['name','company','email','tags','category'].map(key => ({ [key]: match(keyword) }));
+  return Contact.find(query).limit(100);
 };
 
 /**

@@ -25,15 +25,16 @@ const AIGeneratorModal = ({ isOpen, onClose, onSaveAsTemplate, onUseInComposer }
     try {
       setLoading(true);
       const { data } = await api.post('/ai/generate-email', {
-        company,
+        companyName: company,
         industry,
         website,
         productDescription,
         tone,
       });
 
-      setGeneratedResult(data);
-      toast.success('AI Cold Email generated successfully!');
+      const draft = data.data;
+      setGeneratedResult({ ...draft, body: [draft.personalizedIntro, draft.body, draft.callToAction].filter(Boolean).join('\n\n') });
+      toast.success(data.data.fallback ? 'Template draft ready. Gemini was unavailable.' : 'AI draft ready');
     } catch (err) {
       toast.error('Failed to generate AI email copy');
     } finally {

@@ -68,7 +68,7 @@ export const validateEmailAddress = async (email) => {
   let mxValid = false;
   try {
     const mxRecords = await resolveMx(domain);
-    mxValid = mxRecords && mxRecords.length > 0;
+    mxValid = mxRecords.some(record => Boolean(record.exchange));
   } catch (err) {
     mxValid = false;
   }
@@ -94,22 +94,25 @@ export const validateEmailAddress = async (email) => {
 /**
  * Validates a list of contacts and removes duplicates
  */
-export const validateAndCleanContactBatch = async (contacts) => {
+export const validateAndCleanContactBatch = async (contacts, removeDuplicates = true) => {
   const seenEmails = new Set();
   const results = [];
 
   for (const contact of contacts) {
-    if (!contact.email) continue;
+    if (typeof contact?.email !== 'string') continue;
     const cleanEmail = contact.email.trim().toLowerCase();
 
-    if (seenEmails.has(cleanEmail)) {
+    if (removeDuplicates && seenEmails.has(cleanEmail)) {
       continue; // Skip duplicate in batch
     }
     seenEmails.add(cleanEmail);
 
     const validation = await validateEmailAddress(cleanEmail);
+    if (!validation.regexValid) continue;
     results.push({
-      ...contact,
+      name: String(contact.name || '').trim() || cleanEmail.split('@')[0],
+      company: contact.company, website: contact.website, phone: contact.phone,
+      country: contact.country, category: contact.category || 'Business',
       email: cleanEmail,
       status: validation.status,
       emailType: cleanEmail.includes('gmail') || cleanEmail.includes('yahoo') || cleanEmail.includes('hotmail') ? 'Personal' : 'Business',

@@ -9,7 +9,7 @@ export const generateAIEmailContent = async ({ promptType, companyName, contactN
   if (apiKey) {
     try {
       const genAI = new GoogleGenerativeAI(apiKey);
-      const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+      const model = genAI.getGenerativeModel({ model: process.env.GEMINI_MODEL || 'gemini-2.5-flash' });
 
       const prompt = `You are EmailPro AI, an elite cold email copywriter.
 Task: Write a high-converting ${promptType} cold email component.
@@ -36,7 +36,7 @@ Output JSON format ONLY:
         return JSON.parse(jsonMatch[0]);
       }
     } catch (err) {
-      console.warn('Gemini API call notice, using high-performance intelligent copy synthesizer:', err.message);
+      console.warn('Gemini API call notice, using high-performance intelligent copy synthesizer:');
     }
   }
 
@@ -45,11 +45,10 @@ Output JSON format ONLY:
   const safeComp = companyName || 'your team';
   
   return {
-    subject: `Idea for ${safeComp}'s Q3 growth goals`,
-    personalizedIntro: `Hi ${safeName}, saw the impressive work ${safeComp} is doing in ${industry || 'your industry'} and wanted to reach out directly.`,
-    body: `We help fast-growing teams automate outbound cold email campaigns with AI personalization and verified lead discovery.
-
-Our clients typically see a 3x increase in reply rates while saving 10+ hours per week on manual lead list curation.`,
+    fallback: true,
+    subject: `A question for ${safeComp}`,
+    personalizedIntro: `Hi ${safeName},`,
+    body: productDescription || `Could you share how ${safeComp} currently handles outreach?`,
     callToAction: `Would you be open to a 5-minute chat this Thursday at 2 PM to see if this aligns with ${safeComp}'s roadmap?`,
     followUp: `Hi ${safeName},\n\nFollowing up on my previous message. We recently published a benchmark report on B2B email automation that I thought you might find relevant for ${safeComp}.\n\nLet me know if you'd like me to send over the PDF key takeaways!`,
   };
@@ -64,7 +63,7 @@ export const classifyContactAI = async ({ company, email, website, userApiKey })
   if (apiKey) {
     try {
       const genAI = new GoogleGenerativeAI(apiKey);
-      const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+      const model = genAI.getGenerativeModel({ model: process.env.GEMINI_MODEL || 'gemini-2.5-flash' });
 
       const prompt = `Classify this business contact into EXACTLY one of these categories:
 ['Business', 'Individual', 'Supplier', 'Manufacturer', 'Wholesaler', 'Retailer', 'Distributor', 'Corporate'].
@@ -82,7 +81,7 @@ Return ONLY the single category string name.`;
         return category;
       }
     } catch (err) {
-      console.warn('Gemini classification fallback:', err.message);
+      console.warn('Gemini classification fallback:');
     }
   }
 
@@ -109,7 +108,7 @@ export const generateLeadAISummary = async (lead, userApiKey) => {
   if (apiKey) {
     try {
       const genAI = new GoogleGenerativeAI(apiKey);
-      const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+      const model = genAI.getGenerativeModel({ model: process.env.GEMINI_MODEL || 'gemini-2.5-flash' });
 
       const prompt = `Generate a concise 2-3 sentence strategic outreach summary for this sales lead.
 Target Name: ${lead.contactName}
@@ -125,7 +124,7 @@ Provide insights on the company type and suggestions for initial personalization
       const result = await model.generateContent(prompt);
       return result.response.text().trim();
     } catch (err) {
-      console.warn('Gemini lead summary fallback:', err.message);
+      console.warn('Gemini lead summary fallback:');
     }
   }
 

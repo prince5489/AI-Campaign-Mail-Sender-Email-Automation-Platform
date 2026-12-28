@@ -43,6 +43,7 @@ const Automation = () => {
   const handleSaveAutomation = async (e) => {
     e.preventDefault();
     try {
+      if (Number(minDelay) > Number(maxDelay)) return toast.error("Minimum delay exceeds maximum delay");
       await api.post('/automation', {
         name,
         recurringRule,
@@ -71,7 +72,7 @@ const Automation = () => {
           Automation & Smart Rules
         </h1>
         <p className="text-slate-400 text-xs sm:text-sm">
-          Schedule recurring campaigns, configure follow-up sequences, set smart random delays & auto retries.
+          Save rule settings here. Automatic dispatch and retries are not running on this deployment.
         </p>
       </div>
 
@@ -163,16 +164,17 @@ const Automation = () => {
         <div className="lg:col-span-2 bg-slate-900 border border-slate-800 p-6 rounded-2xl space-y-4 text-white">
           <h2 className="text-base font-bold flex items-center gap-2 border-b border-slate-800 pb-3">
             <CheckCircle className="w-4 h-4 text-emerald-400" />
-            Active Automation Workflows
+            Saved automation rules
           </h2>
 
           <div className="space-y-4">
+            {!loading && !automations.length && <p className="text-sm text-slate-400">No saved rules yet.</p>}
             {automations.map((a) => (
               <div key={a._id} className="p-4 rounded-xl bg-slate-800/60 border border-slate-800 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-xs text-white">{a.name}</span>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                    Active Rule
+                    Saved rule
                   </span>
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-[11px] text-slate-400 pt-1">

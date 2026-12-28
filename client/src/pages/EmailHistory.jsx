@@ -14,9 +14,9 @@ const EmailHistory = () => {
     try {
       setLoading(true);
       const { data } = await api.get('/emails/logs', {
-        params: { status: statusFilter },
+        params: { status: statusFilter, limit: 100 },
       });
-      setLogs(data);
+      setLogs(data.logs);
     } catch (err) {
       toast.error('Failed to load email delivery logs');
     } finally {
@@ -36,7 +36,7 @@ const EmailHistory = () => {
             Outbound Email Sender & Delivery History
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Track individual email dispatch logs, delivery statuses, scheduled campaigns, and SMTP diagnostics.
+            Review the latest 100 matching messages and SMTP errors.
           </p>
         </div>
 
@@ -48,9 +48,9 @@ const EmailHistory = () => {
           >
             <option value="All">All Statuses</option>
             <option value="Sent">Sent</option>
-            <option value="Scheduled">Scheduled</option>
+            <option value="Opened">Opened</option>
             <option value="Delivered">Delivered</option>
-            <option value="Replied">Replied</option>
+            <option value="Clicked">Clicked</option>
             <option value="Failed">Failed</option>
           </select>
 
@@ -89,9 +89,9 @@ const EmailHistory = () => {
                   <tr key={log._id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
                     <td className="p-4">
                       <div className="font-semibold text-slate-900 dark:text-white">
-                        {log.contactName || log.toEmail}
+                        {log.contactId?.name || log.campaignId?.name || 'Direct message'}
                       </div>
-                      <div className="text-xs text-slate-400 font-mono">{log.toEmail}</div>
+                      <div className="text-xs text-slate-400 font-mono">{log.recipientEmail}</div>
                     </td>
 
                     <td className="p-4 max-w-xs truncate">
@@ -115,7 +115,7 @@ const EmailHistory = () => {
                         <span className="text-amber-500 font-medium">{log.errorMessage}</span>
                       ) : (
                         <span className="text-emerald-500 font-semibold flex items-center gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Delivered via SMTP
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Accepted by SMTP
                         </span>
                       )}
                     </td>

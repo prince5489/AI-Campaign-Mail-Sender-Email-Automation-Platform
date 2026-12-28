@@ -37,7 +37,7 @@ const AIClassification = () => {
     try {
       const ids = contacts.map((c) => c._id);
       const { data } = await api.post('/contacts/batch-classify', { contactIds: ids });
-      toast.success(`Successfully classified ${data.updatedCount} contacts using Gemini AI!`);
+      toast.success(`Successfully classified ${data.updatedCount} contacts.`);
       fetchContacts();
     } catch (err) {
       toast.error('AI Classification failed');

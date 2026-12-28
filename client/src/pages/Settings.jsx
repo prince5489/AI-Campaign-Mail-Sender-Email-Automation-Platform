@@ -48,7 +48,7 @@ const Settings = () => {
           setProvider(data.smtpSettings.provider || 'SMTP');
           setHost(data.smtpSettings.host || 'smtp.gmail.com');
           setPort(data.smtpSettings.port || 587);
-          setUser(data.smtpSettings.user || '');
+          setUser(data.smtpSettings.user === 'demo@emailpro.ai' ? '' : data.smtpSettings.user || '');
           setPass(data.smtpSettings.pass || '');
           setFromName(data.smtpSettings.fromName || 'EmailPro AI Team');
           setFromEmail(data.smtpSettings.fromEmail || '');
@@ -56,7 +56,7 @@ const Settings = () => {
         setDefaultSignature(data.defaultSignature || '');
         setDefaultSubject(data.defaultSubject || '');
         setDailyLimit(data.dailyLimit || 500);
-        setSendDelay(data.sendDelay || 30);
+        setSendDelay(data.sendDelay ?? 30);
         setTimezone(data.timezone || 'America/New_York');
       }
     } catch (err) {
@@ -88,6 +88,8 @@ const Settings = () => {
         timezone,
       });
 
+      setPass('');
+      setGeminiApiKey('');
       toast.success('Settings updated successfully!');
     } catch (err) {
       toast.error('Failed to save settings');
@@ -117,7 +119,7 @@ const Settings = () => {
           Settings & Integrations
         </h1>
         <p className="text-slate-400 text-xs sm:text-sm">
-          Configure Gmail OAuth, SMTP Servers (SendGrid, SES, Outlook), Gemini AI Keys, and default signatures.
+          Configure SMTP servers (SendGrid, SES, Outlook), Gemini AI Keys, and default signatures.
         </p>
       </div>
 
@@ -158,9 +160,9 @@ const Settings = () => {
                   onChange={(e) => setProvider(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white"
                 >
-                  <option value="Gmail OAuth">Gmail OAuth</option>
+
                   <option value="SMTP">Custom SMTP</option>
-                  <option value="SendGrid">SendGrid API</option>
+                  <option value="SendGrid">SendGrid SMTP</option>
                   <option value="Amazon SES">Amazon SES</option>
                   <option value="Outlook SMTP">Outlook SMTP</option>
                 </select>
@@ -176,6 +178,11 @@ const Settings = () => {
                 />
               </div>
 
+              <div>
+                <label className="text-slate-300 font-semibold block mb-1">Sender email</label>
+                <input type="email" value={fromEmail} onChange={e => setFromEmail(e.target.value)}
+                  placeholder="Defaults to your SMTP email" className="w-full p-3 rounded-xl bg-slate-800" />
+              </div>
               <div>
                 <label className="text-slate-300 font-semibold block mb-1">SMTP Host</label>
                 <input
@@ -210,6 +217,7 @@ const Settings = () => {
                 <label className="text-slate-300 font-semibold block mb-1">SMTP Password / App Key</label>
                 <input
                   type="password"
+                  placeholder="Leave blank to keep saved password"
                   value={pass}
                   onChange={(e) => setPass(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white"
@@ -234,7 +242,7 @@ const Settings = () => {
               <label className="text-slate-300 font-semibold block mb-1">Gemini API Key</label>
               <input
                 type="password"
-                placeholder="AIzaSy..."
+                placeholder="Leave blank to keep saved key"
                 value={geminiApiKey}
                 onChange={(e) => setGeminiApiKey(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono"
@@ -280,7 +288,7 @@ const Settings = () => {
                 <label className="text-slate-300 font-semibold block mb-1">Daily Email Limit</label>
                 <input
                   type="number"
-                  value={dailyLimit}
+                  min="1" value={dailyLimit}
                   onChange={(e) => setDailyLimit(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white"
                 />
@@ -290,7 +298,7 @@ const Settings = () => {
                 <label className="text-slate-300 font-semibold block mb-1">Send Delay between emails (seconds)</label>
                 <input
                   type="number"
-                  value={sendDelay}
+                  min="0" value={sendDelay}
                   onChange={(e) => setSendDelay(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white"
                 />

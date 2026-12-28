@@ -18,14 +18,17 @@ import {
 } from 'lucide-react';
 
 const LeadDiscovery = () => {
-  const [keyword, setKeyword] = useState('Singing Bowl Buyers USA');
-  const [source, setSource] = useState('Google');
-  const [country, setCountry] = useState('United States');
+  const [keyword, setKeyword] = useState('');
+  const [source, setSource] = useState('All');
+  const [country, setCountry] = useState('');
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState([]);
   const [searched, setSearched] = useState(false);
 
   const sources = [
+    { name: 'All', icon: Search },
+    { name: 'Manual', icon: User },
+    { name: 'CSV Upload', icon: Mail },
     { name: 'Google', icon: Globe },
     { name: 'LinkedIn', icon: Linkedin },
     { name: 'Facebook', icon: Facebook },
@@ -52,7 +55,7 @@ const LeadDiscovery = () => {
 
       if (data.leads) {
         setResults(data.leads);
-        toast.success(`Extracted ${data.leads.length} buyer leads & stored in MongoDB!`);
+        toast.success(`Found ${data.leads.length} saved contacts.`);
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to perform lead discovery');
@@ -68,14 +71,14 @@ const LeadDiscovery = () => {
         <div className="flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-indigo-400" />
           <span className="text-xs font-semibold text-indigo-300 uppercase tracking-widest">
-            B2B Lead Finder & Buyer Extraction Engine
+            Contact search
           </span>
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
           Lead Discovery Module
         </h1>
         <p className="text-slate-400 text-xs sm:text-sm">
-          Extract verified company buyers across Google, LinkedIn, Facebook & Business Directories with instant MongoDB storage.
+          Find saved contacts by name, company, email or tag. Filter by original source and country.
         </p>
       </div>
 
@@ -144,12 +147,12 @@ const LeadDiscovery = () => {
           {loading ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Scanning Web Directories & Extracting Leads...</span>
+              <span>Searching contacts…</span>
             </>
           ) : (
             <>
               <Search className="w-4 h-4" />
-              <span>Extract & Save Leads to MongoDB</span>
+              <span>Search saved contacts</span>
             </>
           )}
         </button>
@@ -161,7 +164,7 @@ const LeadDiscovery = () => {
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
               <CheckCircle className="w-5 h-5 text-emerald-400" />
-              Extracted Buyer Prospects ({results.length})
+              Matching contacts ({results.length})
             </h2>
             <span className="text-xs text-slate-400">Source: {source}</span>
           </div>
@@ -189,7 +192,7 @@ const LeadDiscovery = () => {
                     <td className="p-3 text-slate-400">{lead.phone}</td>
                     <td className="p-3">
                       <a
-                        href={lead.website}
+                        href={/^https?:\/\//i.test(lead.website) ? lead.website : undefined}
                         target="_blank"
                         rel="noreferrer"
                         className="text-slate-400 hover:text-white flex items-center gap-1"
@@ -206,7 +209,7 @@ const LeadDiscovery = () => {
                     </td>
                     <td className="p-3">
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                        Saved in DB
+                        {lead.status}
                       </span>
                     </td>
                   </tr>

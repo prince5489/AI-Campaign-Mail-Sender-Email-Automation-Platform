@@ -23,10 +23,10 @@ export const getLeads = async (req, res, next) => {
 
     if (search) {
       query.$or = [
-        { companyName: { $regex: search, $options: 'i' } },
-        { contactName: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } },
-        { industry: { $regex: search, $options: 'i' } },
+        { companyName: { $regex: String(search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } },
+        { contactName: { $regex: String(search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } },
+        { email: { $regex: String(search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } },
+        { industry: { $regex: String(search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } },
       ];
     }
 

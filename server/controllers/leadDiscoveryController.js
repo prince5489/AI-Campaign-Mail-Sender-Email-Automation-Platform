@@ -4,21 +4,21 @@ export const discoverLeads = async (req, res) => {
   try {
     const { keyword, source, country } = req.body;
 
-    if (!keyword) {
+    if (typeof keyword !== 'string' || !keyword.trim()) {
       return res.status(400).json({ message: 'Keyword search query is required' });
     }
 
     const leads = await searchBuyerLeads({
       keyword,
-      source: source || 'Google',
-      country: country || 'United States',
+      source: source || 'All',
+      country: country || '',
       userId: req.user?._id,
     });
 
     res.json({
       success: true,
       query: keyword,
-      source: source || 'Google',
+      source: source || 'All',
       count: leads.length,
       leads,
     });

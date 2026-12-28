@@ -3,7 +3,7 @@ import EmailLog from '../models/EmailLog.js';
 
 export const getAllUsersAdmin = async (req, res) => {
   try {
-    const users = await User.find().select('-password').sort({ createdAt: -1 });
+    const users = await User.find().select('-password -resetPasswordToken -resetPasswordExpire').sort({ createdAt: -1 });
     res.json(users);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -13,7 +13,8 @@ export const getAllUsersAdmin = async (req, res) => {
 export const updateUserRoleAdmin = async (req, res) => {
   try {
     const { role, status } = req.body;
-    const user = await User.findById(req.params.id);
+    if (req.user.id === req.params.id) return res.status(409).json({ message: 'Cannot change your own admin access' });
+    const user = await User.findById(req.params.id).select('-password -resetPasswordToken -resetPasswordExpire');
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
@@ -30,7 +31,8 @@ export const updateUserRoleAdmin = async (req, res) => {
 
 export const deleteUserAdmin = async (req, res) => {
   try {
-    const user = await User.findById(req.params.id);
+    if (req.user.id === req.params.id) return res.status(409).json({ message: 'Cannot change your own admin access' });
+    const user = await User.findById(req.params.id).select('-password -resetPasswordToken -resetPasswordExpire');
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
@@ -48,12 +50,10 @@ export const getSystemLogsAdmin = async (req, res) => {
       .sort({ createdAt: -1 })
       .limit(50);
 
-    const systemActivity = [
-      { timestamp: new Date(), level: 'INFO', message: 'EmailPro AI Server Engine v2.5 operational' },
-      { timestamp: new Date(Date.now() - 3600000), level: 'INFO', message: 'MongoDB standalone memory buffer healthy' },
-      { timestamp: new Date(Date.now() - 7200000), level: 'SUCCESS', message: 'Gemini AI API content generator initialized' },
-      { timestamp: new Date(Date.now() - 10800000), level: 'INFO', message: 'Nodemailer SMTP transport queue connected' },
-    ];
+    const systemActivity = logs.map(log => ({
+      timestamp: log.sentAt, level: log.status === 'Failed' ? 'ERROR' : 'INFO',
+      message: 'Email status: ' + log.status
+    }));
 
     res.json({ logs, systemActivity });
   } catch (error) {

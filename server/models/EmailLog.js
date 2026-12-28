@@ -31,6 +31,7 @@ const emailLogSchema = new mongoose.Schema(
       enum: ['Sent', 'Delivered', 'Opened', 'Clicked', 'Failed', 'Bounced', 'Spam', 'Unsubscribed'],
       default: 'Sent',
     },
+    trackedLinks: { type: [String], select: false },
     trackingId: {
       type: String,
       index: true,

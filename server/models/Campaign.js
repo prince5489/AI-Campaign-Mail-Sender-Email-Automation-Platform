@@ -19,6 +19,7 @@ const campaignSchema = new mongoose.Schema(
       {
         filename: String,
         path: String,
+        content: { type: Buffer, select: false },
         mimetype: String,
         size: Number,
       },
@@ -41,11 +42,11 @@ const campaignSchema = new mongoose.Schema(
     },
     dailyLimit: {
       type: Number,
-      default: 200,
+      min: 1, default: 200,
     },
     sendDelay: {
       type: Number,
-      default: 30, // seconds between emails
+      min: 0, default: 30, // seconds between emails
     },
     autoRetry: {
       type: Boolean,
@@ -73,7 +74,7 @@ const campaignSchema = new mongoose.Schema(
       ref: 'User',
     },
   },
-  { timestamps: true }
+  { timestamps: true, optimisticConcurrency: true }
 );
 
 const Campaign = mongoose.model('Campaign', campaignSchema);

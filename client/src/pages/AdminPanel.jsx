@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import toast from 'react-hot-toast';
 import {
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 
 const AdminPanel = () => {
+  const { user } = useAuth();
   const [users, setUsers] = useState([]);
   const [logs, setLogs] = useState([]);
   const [systemActivity, setSystemActivity] = useState([]);
@@ -107,14 +109,14 @@ const AdminPanel = () => {
                   <td className="p-3">{u.companyName || '—'}</td>
                   <td className="p-3">
                     <button
-                      onClick={() => handleToggleRole(u._id, u.role)}
+                      disabled={u._id === user._id} onClick={() => handleToggleRole(u._id, u.role)}
                       className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border transition-all ${
                         u.role === 'Admin'
                           ? 'bg-purple-500/20 text-purple-300 border-purple-500/30'
                           : 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30'
                       }`}
                     >
-                      {u.role} (Click to Switch)
+                      {u.role} {u._id === user._id ? '(You)' : '(Click to Switch)'}
                     </button>
                   </td>
                   <td className="p-3">
@@ -124,7 +126,7 @@ const AdminPanel = () => {
                   </td>
                   <td className="p-3 text-right">
                     <button
-                      onClick={() => handleDeleteUser(u._id)}
+                      disabled={u._id === user._id} onClick={() => handleDeleteUser(u._id)}
                       className="p-1.5 rounded-lg bg-rose-950/40 hover:bg-rose-900/60 text-rose-400 border border-rose-900/40"
                       title="Delete User"
                     >

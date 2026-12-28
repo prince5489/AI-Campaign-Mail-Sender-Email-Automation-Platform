@@ -25,6 +25,8 @@ const UploadCSV = () => {
     const file = e.target.files[0];
     if (!file) return;
 
+    setImported(false);
+    setParsedData([]);
     setFileName(file.name);
     const reader = new FileReader();
 
@@ -145,7 +147,7 @@ const UploadCSV = () => {
               className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-300 font-semibold text-xs transition-colors flex items-center gap-2"
             >
               <Download className="w-3.5 h-3.5" />
-              Export CSV
+              Export Excel
             </button>
             <button
               onClick={handleImport}
@@ -165,7 +167,7 @@ const UploadCSV = () => {
           <div className="flex items-center gap-2">
             <CheckCircle className="w-5 h-5 text-emerald-400" />
             <span>
-              Import Complete! {importStats.importedCount} new contacts saved. {importStats.skippedDuplicates} duplicate records skipped.
+              Import Complete! {importStats.importedCount} new contacts saved. {importStats.skippedDuplicates} duplicate records skipped. {importStats.skippedInvalid} invalid rows skipped.
             </span>
           </div>
         </div>

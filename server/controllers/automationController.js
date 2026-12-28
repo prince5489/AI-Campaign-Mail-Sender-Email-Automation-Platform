@@ -3,22 +3,7 @@ import Automation from '../models/Automation.js';
 export const getAutomations = async (req, res) => {
   try {
     const userId = req.user?._id;
-    let automations = await Automation.find({ userId }).populate('campaignId', 'name');
-
-    if (automations.length === 0) {
-      // Seed default automation rules
-      const sample = await Automation.create({
-        userId,
-        name: 'Smart Follow-up & Daily Rate Limiting',
-        scheduleCron: '0 9 * * 1-5',
-        recurringRule: 'Daily',
-        followUpDelayDays: 3,
-        autoRetryEnabled: true,
-        smartDelayRange: { min: 20, max: 45 },
-        isActive: true,
-      });
-      automations = [sample];
-    }
+    const automations = await Automation.find({ userId }).populate('campaignId', 'name');
 
     res.json(automations);
   } catch (error) {

@@ -39,7 +39,10 @@ const Navbar = ({ onOpenSidebar, globalSearch, setGlobalSearch }) => {
             onChange={(e) => {
               if (setGlobalSearch) setGlobalSearch(e.target.value);
             }}
-            placeholder="Search leads, companies, emails..."
+            onKeyDown={e => {
+              if (e.key === 'Enter') navigate('/contacts?q=' + encodeURIComponent(globalSearch.trim()));
+            }}
+            placeholder="Search contacts, companies, emails..."
             className="w-full pl-10 pr-4 py-2 text-xs sm:text-sm rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 focus:outline-none focus:ring-2 focus:ring-brand-500/50 text-slate-900 dark:text-white transition-all placeholder:text-slate-400"
           />
         </div>
@@ -62,9 +65,8 @@ const Navbar = ({ onOpenSidebar, globalSearch, setGlobalSearch }) => {
 
         {/* Notifications badge */}
         <div className="relative">
-          <button className="p-2.5 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <button title="Email history" aria-label="Email history" onClick={() => navigate('/email-history')} className="p-2.5 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
             <Bell className="w-5 h-5" />
-            <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-brand-500 ring-2 ring-white dark:ring-slate-900" />
           </button>
         </div>
 
@@ -99,15 +101,15 @@ const Navbar = ({ onOpenSidebar, globalSearch, setGlobalSearch }) => {
               </div>
 
               <button
-                onClick={() => navigate('/settings')}
+                onClick={() => { setProfileOpen(false); navigate('/settings'); }}
                 className="w-full px-4 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2"
               >
                 <UserIcon className="w-4 h-4 text-slate-400" />
-                Profile & Settings
+                Mail settings
               </button>
 
               <button
-                onClick={() => navigate('/settings')}
+                onClick={() => { setProfileOpen(false); navigate('/profile'); }}
                 className="w-full px-4 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2"
               >
                 <Building2 className="w-4 h-4 text-slate-400" />

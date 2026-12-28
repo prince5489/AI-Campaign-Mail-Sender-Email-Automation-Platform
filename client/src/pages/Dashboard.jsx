@@ -1,3 +1,4 @@
+import toast from 'react-hot-toast';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
@@ -44,43 +45,7 @@ const Dashboard = ({ onOpenAIGenerator }) => {
       const { data: res } = await api.get('/analytics');
       setData(res);
     } catch (err) {
-      // Fallback mock dashboard data for instant rendering
-      setData({
-        metrics: {
-          totalContacts: 584,
-          businessEmails: 442,
-          personalEmails: 142,
-          totalCampaigns: 8,
-          emailsSent: 1840,
-          openRate: 48.5,
-          clickRate: 18.2,
-          bounceRate: 1.4,
-          successRate: 98.6,
-        },
-        weeklyData: [
-          { day: 'Mon', sent: 140, opened: 82, clicked: 34 },
-          { day: 'Tue', sent: 220, opened: 135, clicked: 58 },
-          { day: 'Wed', sent: 310, opened: 198, clicked: 89 },
-          { day: 'Thu', sent: 280, opened: 172, clicked: 71 },
-          { day: 'Fri', sent: 390, opened: 245, clicked: 112 },
-          { day: 'Sat', sent: 120, opened: 65, clicked: 24 },
-          { day: 'Sun', sent: 95, opened: 48, clicked: 18 },
-        ],
-        monthlyData: [
-          { month: 'Jan', sent: 1200, opened: 680, clicked: 290 },
-          { month: 'Feb', sent: 1850, opened: 1100, clicked: 480 },
-          { month: 'Mar', sent: 2400, opened: 1450, clicked: 620 },
-          { month: 'Apr', sent: 3100, opened: 1920, clicked: 840 },
-          { month: 'May', sent: 4200, opened: 2650, clicked: 1150 },
-          { month: 'Jun', sent: 5100, opened: 3200, clicked: 1410 },
-        ],
-        recentCampaigns: [
-          { _id: '1', name: 'Q3 Enterprise Buyers Outreach', status: 'Sending', stats: { sent: 450, opened: 285, clicked: 124 } },
-          { _id: '2', name: 'Singing Bowl Importers Sequence', status: 'Completed', stats: { sent: 320, opened: 198, clicked: 82 } },
-          { _id: '3', name: 'Wholesale Distributors Pitch', status: 'Completed', stats: { sent: 280, opened: 145, clicked: 64 } },
-          { _id: '4', name: 'SaaS Decision Makers Cold Mail', status: 'Scheduled', stats: { sent: 0, opened: 0, clicked: 0 } },
-        ],
-      });
+      toast.error('Could not refresh the dashboard');
     } finally {
       setLoading(false);
     }
@@ -91,50 +56,43 @@ const Dashboard = ({ onOpenAIGenerator }) => {
   const statCards = [
     {
       title: 'Total Contacts',
-      value: metrics.totalContacts || 584,
-      change: '+14% this week',
+      value: metrics.totalContacts ?? 0,
       icon: Users,
       color: 'from-blue-600 to-indigo-600',
     },
     {
       title: 'Business Emails',
-      value: metrics.businessEmails || 442,
-      change: '75.6% of total',
+      value: metrics.businessEmails ?? 0,
       icon: Building,
       color: 'from-emerald-600 to-teal-600',
     },
     {
       title: 'Personal Emails',
-      value: metrics.personalEmails || 142,
-      change: '24.4% of total',
+      value: metrics.personalEmails ?? 0,
       icon: User,
       color: 'from-purple-600 to-violet-600',
     },
     {
       title: 'Total Campaigns',
-      value: metrics.totalCampaigns || 8,
-      change: '3 active running',
+      value: metrics.totalCampaigns ?? 0,
       icon: Send,
       color: 'from-indigo-600 to-violet-600',
     },
     {
       title: 'Emails Sent',
-      value: metrics.emailsSent || 1840,
-      change: '+28% vs last week',
+      value: metrics.emailsSent ?? 0,
       icon: MailCheck,
       color: 'from-cyan-600 to-blue-600',
     },
     {
       title: 'Success Rate',
-      value: `${metrics.successRate || 98.6}%`,
-      change: 'High Inbox Deliverability',
+      value: `${metrics.successRate ?? 0}%`,
       icon: TrendingUp,
       color: 'from-emerald-500 to-green-600',
     },
     {
       title: 'Bounce Rate',
-      value: `${metrics.bounceRate || 1.4}%`,
-      change: 'Ultra Clean Domain Score',
+      value: `${metrics.bounceRate ?? 0}%`,
       icon: AlertTriangle,
       color: 'from-amber-500 to-orange-600',
     },
@@ -200,9 +158,6 @@ const Dashboard = ({ onOpenAIGenerator }) => {
               <div className="mt-3">
                 <span className="text-2xl font-extrabold text-white tracking-tight">
                   {card.value}
-                </span>
-                <span className="block text-[11px] font-medium text-slate-400 mt-1">
-                  {card.change}
                 </span>
               </div>
             </div>
@@ -282,12 +237,13 @@ const Dashboard = ({ onOpenAIGenerator }) => {
                 <Send className="w-4 h-4 text-violet-400" />
                 Recent Campaigns
               </h2>
-              <span className="text-xs text-indigo-400 font-semibold cursor-pointer hover:underline">
+              <a href="/campaigns" className="text-xs text-indigo-400 font-semibold hover:underline">
                 View All
-              </span>
+              </a>
             </div>
 
             <div className="space-y-3">
+              {!loading && !data?.recentCampaigns?.length && <p className="text-sm text-slate-400">No campaigns yet.</p>}
               {(data?.recentCampaigns || []).map((camp) => (
                 <div
                   key={camp._id}
@@ -301,7 +257,7 @@ const Dashboard = ({ onOpenAIGenerator }) => {
                       <span>{camp.stats?.sent || 0} Sent</span>
                       <span>•</span>
                       <span className="text-emerald-400 font-semibold">
-                        {camp.stats?.sent ? Math.round((camp.stats.opened / camp.stats.sent) * 100) : 48}% Open
+                        {camp.stats?.sent ? Math.round((camp.stats.opened / camp.stats.sent) * 100) : 0}% Open
                       </span>
                     </div>
                   </div>
@@ -324,8 +280,8 @@ const Dashboard = ({ onOpenAIGenerator }) => {
 
           <div className="pt-4 border-t border-slate-800">
             <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Overall Deliverability</span>
-              <span className="text-emerald-400 font-bold">99.2% Good</span>
+              <span>Send success rate</span>
+              <span className="text-emerald-400 font-bold">{metrics.successRate ?? 0}%</span>
             </div>
           </div>
         </div>

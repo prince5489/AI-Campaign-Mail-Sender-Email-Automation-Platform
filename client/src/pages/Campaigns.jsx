@@ -35,7 +35,27 @@ const Campaigns = ({ onOpenAIGenerator }) => {
 
   useEffect(() => {
     fetchCampaigns();
+    api.get('/settings').then(({ data }) => {
+      setSendDelay(data.sendDelay ?? 30);
+      setDailyLimit(Math.min(data.dailyLimit || 200, 200));
+    }).catch(() => toast.error('Could not load campaign defaults'));
   }, []);
+
+  useEffect(() => {
+    if (!campaigns.some(c => c.status === 'Sending')) return;
+    const timer = setTimeout(fetchCampaigns, 5000);
+    return () => clearTimeout(timer);
+  }, [campaigns]);
+
+  const launchDraft = async campaign => {
+    if (!window.confirm('Send ' + campaign.name + ' to matching valid contacts now?')) return;
+    try {
+      await api.put('/campaigns/' + campaign._id, { status: 'Sending' });
+      fetchCampaigns();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not start campaign');
+    }
+  };
 
   const fetchCampaigns = async () => {
     setLoading(true);
@@ -56,6 +76,7 @@ const Campaigns = ({ onOpenAIGenerator }) => {
       return;
     }
 
+    if (status === 'Sending' && !window.confirm('Send to matching valid contacts now?')) return;
     setSubmitting(true);
     try {
       const formData = new FormData();
@@ -177,6 +198,8 @@ const Campaigns = ({ onOpenAIGenerator }) => {
               </div>
 
               <div className="flex items-center justify-end gap-2">
+                {c.status === 'Draft' && <button className="text-xs text-indigo-300" onClick={() => launchDraft(c)}>Launch draft</button>}
+                {c.status === 'Paused' && <span className="text-xs text-amber-400">Check valid recipients and email history.</span>}
                 <button
                   onClick={() => handleDeleteCampaign(c._id)}
                   className="p-2 rounded-lg bg-rose-950/40 hover:bg-rose-900/60 text-rose-400 border border-rose-900/40"
@@ -263,7 +286,7 @@ const Campaigns = ({ onOpenAIGenerator }) => {
 
               {/* Attachments */}
               <div>
-                <label className="text-xs font-semibold text-slate-300">Upload Attachments (PDF, PPT, DOCX, Images)</label>
+                <label className="text-xs font-semibold text-slate-300">Attachments (up to 5 files, 5 MB each, 12 MB total)</label>
                 <input
                   type="file"
                   multiple
@@ -284,13 +307,14 @@ const Campaigns = ({ onOpenAIGenerator }) => {
                     <option value="Business">Business</option>
                     <option value="Wholesaler">Wholesaler</option>
                     <option value="Distributor">Distributor</option>
+                    {['Individual','Supplier','Manufacturer','Retailer','Corporate'].map(v => <option key={v}>{v}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-slate-300">Daily Limit</label>
+                  <label className="text-xs font-semibold text-slate-300">Recipient limit</label>
                   <input
                     type="number"
-                    value={dailyLimit}
+                    min="1" value={dailyLimit}
                     onChange={(e) => setDailyLimit(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white"
                   />
@@ -299,7 +323,7 @@ const Campaigns = ({ onOpenAIGenerator }) => {
                   <label className="text-xs font-semibold text-slate-300">Delay (seconds)</label>
                   <input
                     type="number"
-                    value={sendDelay}
+                    min="0" value={sendDelay}
                     onChange={(e) => setSendDelay(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white"
                   />

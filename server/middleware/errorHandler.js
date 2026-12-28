@@ -1,5 +1,7 @@
 export const errorHandler = (err, req, res, next) => {
-  console.error('Server error stack:', err);
+  if (err.name === 'MulterError') return res.status(400).json({ message: 'Upload up to 5 files, 5 MB each.' });
+  if (['ValidationError','CastError'].includes(err.name)) return res.status(400).json({ message: 'Check the submitted fields.' });
+  console.error('Request failed:', err.name);
 
   const statusCode = res.statusCode === 200 ? 500 : res.statusCode;
   res.status(statusCode).json({

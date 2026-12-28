@@ -2,7 +2,7 @@ import EmailTemplate from '../models/EmailTemplate.js';
 
 export const getTemplates = async (req, res, next) => {
   try {
-    const templates = await EmailTemplate.find().sort({ updatedAt: -1 });
+    const templates = await EmailTemplate.find({ userId: req.user._id }).sort({ updatedAt: -1 });
     res.json(templates);
   } catch (error) {
     next(error);
@@ -11,7 +11,7 @@ export const getTemplates = async (req, res, next) => {
 
 export const getTemplateById = async (req, res, next) => {
   try {
-    const template = await EmailTemplate.findById(req.params.id);
+    const template = await EmailTemplate.findOne({ _id: req.params.id, userId: req.user._id });
     if (!template) return res.status(404).json({ message: 'Template not found' });
     res.json(template);
   } catch (error) {
@@ -27,10 +27,11 @@ export const createTemplate = async (req, res, next) => {
     }
 
     const template = await EmailTemplate.create({
+      userId: req.user._id,
       title,
       subject,
       body,
-      category: category || 'Initial Cold Outreach',
+      category: category || 'Cold Outreach',
     });
 
     res.status(201).json(template);
@@ -41,7 +42,7 @@ export const createTemplate = async (req, res, next) => {
 
 export const updateTemplate = async (req, res, next) => {
   try {
-    const template = await EmailTemplate.findById(req.params.id);
+    const template = await EmailTemplate.findOne({ _id: req.params.id, userId: req.user._id });
     if (!template) return res.status(404).json({ message: 'Template not found' });
 
     Object.assign(template, req.body);
@@ -54,7 +55,7 @@ export const updateTemplate = async (req, res, next) => {
 
 export const deleteTemplate = async (req, res, next) => {
   try {
-    const template = await EmailTemplate.findByIdAndDelete(req.params.id);
+    const template = await EmailTemplate.findOneAndDelete({ _id: req.params.id, userId: req.user._id });
     if (!template) return res.status(404).json({ message: 'Template not found' });
     res.json({ message: 'Template deleted successfully', id: req.params.id });
   } catch (error) {

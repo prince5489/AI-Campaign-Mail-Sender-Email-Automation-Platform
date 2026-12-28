@@ -71,26 +71,22 @@ const Analytics = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl text-white">
           <span className="text-xs font-semibold text-slate-400 block">Open Rate</span>
-          <span className="text-2xl font-extrabold text-emerald-400">{metrics.openRate || 48.5}%</span>
-          <span className="text-[10px] text-slate-400 block mt-1">+4.2% vs industry avg</span>
+          <span className="text-2xl font-extrabold text-emerald-400">{metrics.openRate ?? 0}%</span>
         </div>
 
         <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl text-white">
           <span className="text-xs font-semibold text-slate-400 block">Click Rate</span>
-          <span className="text-2xl font-extrabold text-indigo-400">{metrics.clickRate || 18.2}%</span>
-          <span className="text-[10px] text-slate-400 block mt-1">High CTA engagement</span>
+          <span className="text-2xl font-extrabold text-indigo-400">{metrics.clickRate ?? 0}%</span>
         </div>
 
         <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl text-white">
           <span className="text-xs font-semibold text-slate-400 block">Bounce Rate</span>
-          <span className="text-2xl font-extrabold text-amber-400">{metrics.bounceRate || 1.4}%</span>
-          <span className="text-[10px] text-slate-400 block mt-1">Ultra low bounce</span>
+          <span className="text-2xl font-extrabold text-amber-400">{metrics.bounceRate ?? 0}%</span>
         </div>
 
         <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl text-white">
           <span className="text-xs font-semibold text-slate-400 block">Success Rate</span>
-          <span className="text-2xl font-extrabold text-teal-400">{metrics.successRate || 98.6}%</span>
-          <span className="text-[10px] text-slate-400 block mt-1">Clean inbox landing</span>
+          <span className="text-2xl font-extrabold text-teal-400">{metrics.successRate ?? 0}%</span>
         </div>
       </div>
 
@@ -101,18 +97,18 @@ const Analytics = () => {
             <Award className="w-5 h-5 text-amber-400" />
             <span className="text-xs font-extrabold text-amber-300 uppercase tracking-wider">Best Performing Campaign</span>
           </div>
-          <h2 className="text-xl font-bold">{bestCampaign.name || 'Q3 Enterprise Buyers Outreach'}</h2>
-          <p className="text-xs text-slate-400">Achieved 63.3% Open Rate and 27.5% Click-Through Rate.</p>
+          <h2 className="text-xl font-bold">{bestCampaign.name || 'No sends recorded'}</h2>
+          <p className="text-xs text-slate-400">Ranked by open rate among campaigns with sent messages.</p>
         </div>
 
         <div className="flex items-center gap-4 text-center">
           <div className="bg-slate-800/80 p-3 rounded-xl">
             <span className="block text-[10px] text-slate-400">Total Sent</span>
-            <span className="text-sm font-extrabold text-white">{bestCampaign.stats?.sent || 450}</span>
+            <span className="text-sm font-extrabold text-white">{bestCampaign.stats?.sent ?? 0}</span>
           </div>
           <div className="bg-slate-800/80 p-3 rounded-xl">
             <span className="block text-[10px] text-slate-400">Opens</span>
-            <span className="text-sm font-extrabold text-emerald-400">{bestCampaign.stats?.opened || 285}</span>
+            <span className="text-sm font-extrabold text-emerald-400">{bestCampaign.stats?.opened ?? 0}</span>
           </div>
         </div>
       </div>

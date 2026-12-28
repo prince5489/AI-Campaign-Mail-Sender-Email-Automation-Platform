@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { Toaster } from 'react-hot-toast';
@@ -20,6 +20,7 @@ import SendEmail from './pages/SendEmail';
 import Reports from './pages/Reports';
 import Analytics from './pages/Analytics';
 import Automation from './pages/Automation';
+import EmailHistory from './pages/EmailHistory';
 import Settings from './pages/Settings';
 import AdminPanel from './pages/AdminPanel';
 import Profile from './pages/Profile';
@@ -27,6 +28,11 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
+
+function ContactSearch() {
+  const { search } = useLocation();
+  return <Contacts key={search} initialSearch={new URLSearchParams(search).get('q') || ''} />;
+}
 
 const DashboardLayout = () => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -53,10 +59,11 @@ const DashboardLayout = () => {
             <Route path="/" element={<Dashboard onOpenAIGenerator={() => setIsAIGeneratorOpen(true)} />} />
             <Route path="/lead-discovery" element={<LeadDiscovery />} />
             <Route path="/upload-csv" element={<UploadCSV />} />
-            <Route path="/contacts" element={<Contacts />} />
+            <Route path="/contacts" element={<ContactSearch />} />
             <Route path="/ai-classification" element={<AIClassification />} />
             <Route path="/campaigns" element={<Campaigns onOpenAIGenerator={() => setIsAIGeneratorOpen(true)} />} />
             <Route path="/templates" element={<Templates onOpenAIGenerator={() => setIsAIGeneratorOpen(true)} />} />
+            <Route path="/email-history" element={<EmailHistory />} />
             <Route path="/send-email" element={<SendEmail onOpenAIGenerator={() => setIsAIGeneratorOpen(true)} />} />
             <Route path="/reports" element={<Reports />} />
             <Route path="/analytics" element={<Analytics />} />
@@ -65,6 +72,7 @@ const DashboardLayout = () => {
             <Route path="/admin" element={<AdminPanel />} />
             <Route path="/profile" element={<Profile />} />
 
+            <Route path="*" element={<Navigate to="/" replace />} />
             {/* Legacy route fallbacks */}
             <Route path="/leads" element={<Navigate to="/contacts" replace />} />
             <Route path="/lead-finder" element={<Navigate to="/lead-discovery" replace />} />
