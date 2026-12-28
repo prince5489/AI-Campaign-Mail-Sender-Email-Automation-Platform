@@ -142,6 +142,14 @@ try {
   assert.equal((await check('automation')).length,0);
   assert.ok(!(await check('leads/export')).includes('Only Owner'));
   assert.equal((await check('settings')).smtpSettings.user,'');
+  const exampleMail = {to:'second@example.test',subject:'Test',body:'Test body'};
+  await check('emails/send-quick','POST',exampleMail,400);
+  const configured = await check('settings','PUT',{geminiApiKey:'fixture',smtpSettings:{provider:'Resend',fromEmail:exampleMail.to,pass:'re_fixture'}});
+  assert.ok(configured.hasMailCredentials && configured.hasGeminiKey && !configured.geminiApiKey && !configured.smtpSettings.pass);
+  await check('settings','PUT',{smtpSettings:{provider:'SMTP'}},400);
+  assert.equal((await check('ai/generate-email','POST',{companyName:'Sample'})).data.subject,'Generated');
+  assert.equal((await check('emails/send-quick','POST',exampleMail)).result.messageId,'fixture-id');
+  await check('emails/send-quick','POST',{...exampleMail,subject:'Reject'},502);
   for(const ref of ['campaigns/'+campaign._id,'leads/'+privateLead._id,'templates/'+privateTemplate._id]) {
     await check(ref,'GET',undefined,404);
     await check(ref,'PUT',{name:'changed'},404);

@@ -28,7 +28,17 @@ OAuth2Client.prototype.verifyIdToken = async ({ idToken, audience }) => {
   }) };
 };
 globalThis.fetch = async (url, options) => {
+  if (String(url).startsWith('https://generativelanguage.googleapis.com/')) {
+    const draft = {subject:'Generated',body:'Body',personalizedIntro:'Intro',callToAction:'Ask',followUp:'Follow up'};
+    return new Response(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify(draft)}]}}]}),{status:200});
+  }
   if (url !== 'https://api.resend.com/emails') throw new Error('Outbound traffic blocked');
+  if (options.headers.Authorization === 'Bearer re_fixture') {
+    const payload = JSON.parse(options.body);
+    if (payload.subject === 'Reject') return {ok:false,status:403};
+    if (payload.to[0] !== 'second@example.test' || !payload.html.includes('Test body')) throw new Error('Invalid message');
+    return {ok:true,json:async()=>({id:'fixture-id'})};
+  }
   appendFileSync(process.env.MAIL_CAPTURE + '.reset', options.body + '\n');
   return { ok:true };
 };

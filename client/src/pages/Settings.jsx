@@ -19,6 +19,7 @@ const Settings = () => {
   const [saving, setSaving] = useState(false);
 
   // Settings State
+  const [saved,setSaved] = useState({});
   const [geminiApiKey, setGeminiApiKey] = useState('');
   const [provider, setProvider] = useState('SMTP');
   const [host, setHost] = useState('smtp.gmail.com');
@@ -43,6 +44,7 @@ const Settings = () => {
     try {
       const { data } = await api.get('/settings');
       if (data) {
+        setSaved(data);
         setGeminiApiKey(data.geminiApiKey || '');
         if (data.smtpSettings) {
           setProvider(data.smtpSettings.provider || 'SMTP');
@@ -70,7 +72,7 @@ const Settings = () => {
     e.preventDefault();
     setSaving(true);
     try {
-      await api.put('/settings', {
+      const {data} = await api.put('/settings', {
         geminiApiKey,
         smtpSettings: {
           provider,
@@ -88,11 +90,12 @@ const Settings = () => {
         timezone,
       });
 
+      setSaved(data);
       setPass('');
       setGeminiApiKey('');
       toast.success('Settings updated successfully!');
     } catch (err) {
-      toast.error('Failed to save settings');
+      toast.error(err.response?.data?.message || 'Failed to save settings');
     } finally {
       setSaving(false);
     }
@@ -150,17 +153,19 @@ const Settings = () => {
         {/* Tab 1: SMTP Settings */}
         {activeTab === 'smtp' && (
           <div className="space-y-4 text-xs">
-            <h2 className="text-base font-bold text-white mb-2">SMTP Mailer Settings</h2>
+            <h2 className="text-base font-bold text-white mb-2">Mail settings</h2>
+            <p>Saved account · {saved.hasMailCredentials ? 'Credentials saved, delivery unverified' : 'Sender credentials missing'}</p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="text-slate-300 font-semibold block mb-1">Select Provider</label>
                 <select
                   value={provider}
-                  onChange={(e) => setProvider(e.target.value)}
+                  onChange={(e) => {setProvider(e.target.value);setPass('');}}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white"
                 >
 
+                  <option value="Resend">Resend (HTTPS)</option>
                   <option value="SMTP">Custom SMTP</option>
                   <option value="SendGrid">SendGrid SMTP</option>
                   <option value="Amazon SES">Amazon SES</option>
@@ -181,9 +186,9 @@ const Settings = () => {
               <div>
                 <label className="text-slate-300 font-semibold block mb-1">Sender email</label>
                 <input type="email" value={fromEmail} onChange={e => setFromEmail(e.target.value)}
-                  placeholder="Defaults to your SMTP email" className="w-full p-3 rounded-xl bg-slate-800" />
+                  placeholder={provider==='Resend'?'Verified sender address':'Defaults to your SMTP email'} className="w-full p-3 rounded-xl bg-slate-800" />
               </div>
-              <div>
+              {provider !== 'Resend' && <><div>
                 <label className="text-slate-300 font-semibold block mb-1">SMTP Host</label>
                 <input
                   type="text"
@@ -211,13 +216,12 @@ const Settings = () => {
                   onChange={(e) => setUser(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white"
                 />
-              </div>
-
+              </div></>}
               <div>
-                <label className="text-slate-300 font-semibold block mb-1">SMTP Password / App Key</label>
+                <label className="text-slate-300 font-semibold block mb-1">{provider==='Resend'?'Resend API key':'SMTP Password / App Key'}</label>
                 <input
                   type="password"
-                  placeholder="Leave blank to keep saved password"
+                  placeholder="Leave blank to keep saved credential"
                   value={pass}
                   onChange={(e) => setPass(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white"
@@ -235,7 +239,7 @@ const Settings = () => {
               Google Gemini AI API Integration
             </h2>
             <p className="text-slate-400">
-              Enter your Google Gemini API Key to enable AI Cold Email generation and automatic contact classification.
+              {saved.hasGeminiKey ? 'Key configured. Generate a draft to verify access.' : 'No key configured. Add a Gemini API key to enable generation.'}
             </p>
 
             <div>

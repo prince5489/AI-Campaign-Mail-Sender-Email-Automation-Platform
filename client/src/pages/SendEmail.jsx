@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 
 const SendEmail = ({ onOpenAIGenerator }) => {
+  const [settings,setSettings] = useState(null);
   const [to, setTo] = useState('');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
@@ -21,6 +22,7 @@ const SendEmail = ({ onOpenAIGenerator }) => {
 
   useEffect(() => {
     api.get('/settings').then(({ data }) => {
+      setSettings(data);
       setSubject(current => current || data.defaultSubject || '');
       setBody(current => current || (data.defaultSignature ? '\n\n' + data.defaultSignature : ''));
     }).catch(() => toast.error('Could not load email defaults'));
@@ -46,7 +48,8 @@ const SendEmail = ({ onOpenAIGenerator }) => {
       if (data.data) {
         setSubject(data.data.subject || '');
         setBody([data.data.personalizedIntro, data.data.body, data.data.callToAction].filter(Boolean).join('\n\n'));
-        toast.success(data.data.fallback ? 'Template draft ready. Gemini was unavailable.' : 'AI draft ready');
+        if (data.data.fallback) toast.error('Template only. '+data.data.notice,{duration:7000});
+        else toast.success('Gemini draft ready');
       }
     } catch (err) {
       toast.error('Failed to generate AI email');
@@ -90,7 +93,12 @@ const SendEmail = ({ onOpenAIGenerator }) => {
           Send Email & AI Writer
         </h1>
         <p className="text-slate-400 text-xs sm:text-sm">
-          Draft hyper-personalized cold emails using Gemini AI and send instantly via SMTP / Nodemailer.
+          Draft with Gemini and send through your mail provider.
+          {settings && (!settings.hasMailCredentials || !settings.hasGeminiKey) && <span className="block text-amber-300 mt-2">
+            {!settings.hasMailCredentials && 'Sender credentials missing. '}
+            {!settings.hasGeminiKey && 'Only template drafts are available without a Gemini key. '}
+            <a href="/settings" className="underline">Open Settings</a>
+          </span>}
         </p>
       </div>
 
@@ -177,7 +185,7 @@ const SendEmail = ({ onOpenAIGenerator }) => {
               <Mail className="w-4 h-4 text-indigo-400" />
               Compose & Send Email
             </h2>
-            <span className="text-xs text-slate-400">Nodemailer Multi-SMTP Transport</span>
+            <span className="text-xs text-slate-400">{settings?.smtpSettings?.provider || 'Mail provider'}</span>
           </div>
 
           <form onSubmit={handleSendEmail} className="space-y-4 text-xs">

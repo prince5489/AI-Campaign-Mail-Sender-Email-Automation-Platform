@@ -6,10 +6,12 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 export const generateAIEmailContent = async ({ promptType, companyName, contactName, industry, productDescription, tone = 'Professional', userApiKey }) => {
   const apiKey = userApiKey || process.env.GEMINI_API_KEY;
 
+  let notice = 'Add a Gemini API key in Settings.';
   if (apiKey) {
+    notice = 'Gemini returned an incomplete draft. Try again.';
     try {
       const genAI = new GoogleGenerativeAI(apiKey);
-      const model = genAI.getGenerativeModel({ model: process.env.GEMINI_MODEL || 'gemini-2.5-flash' });
+      const model = genAI.getGenerativeModel({ model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite' });
 
       const prompt = `You are EmailPro AI, an elite cold email copywriter.
 Task: Write a high-converting ${promptType} cold email component.
@@ -28,15 +30,24 @@ Output JSON format ONLY:
   "followUp": "Short value-add follow up email draft"
 }`;
 
-      const result = await model.generateContent(prompt);
+      const result = await model.generateContent({
+        contents:[{role:'user',parts:[{text:prompt}]}],
+        generationConfig:{responseMimeType:'application/json'}
+      }, {timeout:25000});
       const responseText = result.response.text();
       
       const jsonMatch = responseText.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
-        return JSON.parse(jsonMatch[0]);
+        const draft = JSON.parse(jsonMatch[0]);
+        const fields = ['subject','body','personalizedIntro','callToAction','followUp'];
+        if (fields.every(key=>typeof draft[key] === 'string') && draft.subject.trim() && draft.body.trim())
+          return Object.fromEntries(fields.map(key=>[key,draft[key]]));
       }
     } catch (err) {
-      console.warn('Gemini API call notice, using high-performance intelligent copy synthesizer:');
+      notice = [400,401,403].includes(err.status) ? 'Check your Gemini API key and model access in Settings.'
+        : err.status === 429 ? 'Gemini quota reached. Try again later.'
+        : err.status === 404 ? 'Gemini model unavailable. Check GEMINI_MODEL.'
+        : 'Gemini did not return a usable draft. Try again.';
     }
   }
 
@@ -45,12 +56,12 @@ Output JSON format ONLY:
   const safeComp = companyName || 'your team';
   
   return {
-    fallback: true,
+    fallback: true, notice,
     subject: `A question for ${safeComp}`,
     personalizedIntro: `Hi ${safeName},`,
     body: productDescription || `Could you share how ${safeComp} currently handles outreach?`,
     callToAction: `Would you be open to a 5-minute chat this Thursday at 2 PM to see if this aligns with ${safeComp}'s roadmap?`,
-    followUp: `Hi ${safeName},\n\nFollowing up on my previous message. We recently published a benchmark report on B2B email automation that I thought you might find relevant for ${safeComp}.\n\nLet me know if you'd like me to send over the PDF key takeaways!`,
+    followUp: `Hi ${safeName},\n\nFollowing up on my previous message. Would more information be useful to ${safeComp}?`,
   };
 };
 
@@ -63,7 +74,7 @@ export const classifyContactAI = async ({ company, email, website, userApiKey })
   if (apiKey) {
     try {
       const genAI = new GoogleGenerativeAI(apiKey);
-      const model = genAI.getGenerativeModel({ model: process.env.GEMINI_MODEL || 'gemini-2.5-flash' });
+      const model = genAI.getGenerativeModel({ model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite' });
 
       const prompt = `Classify this business contact into EXACTLY one of these categories:
 ['Business', 'Individual', 'Supplier', 'Manufacturer', 'Wholesaler', 'Retailer', 'Distributor', 'Corporate'].
@@ -108,7 +119,7 @@ export const generateLeadAISummary = async (lead, userApiKey) => {
   if (apiKey) {
     try {
       const genAI = new GoogleGenerativeAI(apiKey);
-      const model = genAI.getGenerativeModel({ model: process.env.GEMINI_MODEL || 'gemini-2.5-flash' });
+      const model = genAI.getGenerativeModel({ model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite' });
 
       const prompt = `Generate a concise 2-3 sentence strategic outreach summary for this sales lead.
 Target Name: ${lead.contactName}

@@ -8,8 +8,8 @@ import crypto from 'crypto';
 /**
  * Creates Nodemailer transporter based on user or global SMTP settings
  */
-function hasCredentials(settings = {}) {
-  if (settings.provider === 'SendGrid') return Boolean((settings.pass) && settings.fromEmail);
+export function hasCredentials(settings = {}) {
+  if (['SendGrid','Resend'].includes(settings.provider)) return Boolean((settings.pass) && settings.fromEmail);
   if (settings.provider === 'Amazon SES') return Boolean((settings.user) && (settings.pass));
   return Boolean((settings.user) &&
     (settings.pass));
@@ -18,6 +18,21 @@ function hasCredentials(settings = {}) {
 export async function mailConfigured(userId) {
   const settings = await Settings.findOne({ userId });
   return hasCredentials(settings?.smtpSettings);
+}
+
+async function sendResend(settings, mail) {
+  const response = await fetch('https://api.resend.com/emails', {
+    method:'POST', redirect:'error', signal:AbortSignal.timeout(20000),
+    headers:{Authorization:'Bearer '+settings.pass.trim(), 'Content-Type':'application/json'},
+    body:JSON.stringify({...mail, to:[mail.to], attachments:mail.attachments.map(file=>{
+      if (!file.content) throw new Error('Missing attachment content');
+      return {filename:file.filename, content:Buffer.from(file.content).toString('base64')};
+    })})
+  });
+  if (!response.ok) throw new Error('Resend rejected request ('+response.status+'). Check API key and verified sender.');
+  const {id} = await response.json();
+  if (!id) throw new Error('Missing Resend confirmation');
+  return {messageId:id};
 }
 
 export const createTransporter = (settings = {}) => {
@@ -107,7 +122,7 @@ export const sendEmail = async ({ to, subject, html, text, attachments = [], cam
 
   if (!await User.exists({ _id: userId, status: 'Active' })) return { success: false, missingSettings: true };
   if (!hasCredentials(smtpConfig)) {
-    return { success: false, missingSettings: true, error: 'Configure your mail account and password in Settings before sending.' };
+    return { success: false, missingSettings: true, error: 'Configure your sender and mail credentials in Settings before sending.' };
   }
   if (preferences?.dailyLimit) {
     const day = new Date().toLocaleDateString('en-CA', { timeZone: preferences.timezone });
@@ -116,7 +131,7 @@ export const sendEmail = async ({ to, subject, html, text, attachments = [], cam
       $expr: { $eq: [{ $dateToString: { date: '$sentAt', format: '%Y-%m-%d', timezone: preferences.timezone } }, day] } });
     if (sent >= preferences.dailyLimit) return { success: false, limited: true, error: 'Daily email limit reached.' };
   }
-  const transporter = createTransporter(smtpConfig);
+
 
   const mailOptions = {
     from: `"${smtpConfig.fromName || 'EmailPro AI'}" <${smtpConfig.fromEmail || smtpConfig.user}>`,
@@ -131,7 +146,9 @@ export const sendEmail = async ({ to, subject, html, text, attachments = [], cam
   };
 
   try {
-    const info = await transporter.sendMail(mailOptions);
+    const info = smtpConfig.provider === 'Resend'
+      ? await sendResend(smtpConfig, mailOptions)
+      : await createTransporter(smtpConfig).sendMail(mailOptions);
 
     const log = await EmailLog.create({
       campaignId,

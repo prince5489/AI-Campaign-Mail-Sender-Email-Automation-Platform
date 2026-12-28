@@ -1,7 +1,10 @@
+import { hasCredentials } from '../services/mailerService.js';
 import Settings from '../models/Settings.js';
 
 function publicSettings(settings) {
   const data = settings.toObject();
+  data.hasGeminiKey = Boolean(data.geminiApiKey || process.env.GEMINI_API_KEY);
+  data.hasMailCredentials = hasCredentials(data.smtpSettings);
   delete data.geminiApiKey;
   delete data.googleOAuth;
   if (data.smtpSettings) delete data.smtpSettings.pass;
@@ -53,6 +56,12 @@ export const updateSettings = async (req, res) => {
     settings ??= new Settings({ userId });
     for (const key of ['geminiApiKey', 'defaultSignature', 'defaultSubject', 'dailyLimit', 'sendDelay', 'timezone']) {
       if (req.body[key] !== undefined && (key !== 'geminiApiKey' || req.body[key])) settings.set(key, req.body[key]);
+    }
+    const incoming = req.body.smtpSettings;
+    if (incoming && ['provider','host','port','user'].some(key =>
+      incoming[key] !== undefined && incoming[key] !== settings.smtpSettings[key]) &&
+      settings.smtpSettings.pass && !incoming.pass?.trim()) {
+      return res.status(400).json({message:'Enter the credential for the new mail account or server.'});
     }
     for (const [key, value] of Object.entries(req.body.smtpSettings || {})) {
       if (!['provider','host','port','user','pass','secure','fromName','fromEmail'].includes(key)) continue;

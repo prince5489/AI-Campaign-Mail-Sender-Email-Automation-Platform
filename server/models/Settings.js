@@ -21,7 +21,7 @@ const settingsSchema = new mongoose.Schema(
     smtpSettings: {
       provider: {
         type: String,
-        enum: ['Gmail OAuth', 'SMTP', 'SendGrid', 'Amazon SES', 'Outlook SMTP'],
+        enum: ['Gmail OAuth', 'SMTP', 'Resend', 'SendGrid', 'Amazon SES', 'Outlook SMTP'],
         default: 'SMTP',
       },
       host: { type: String, default: 'smtp.gmail.com' },

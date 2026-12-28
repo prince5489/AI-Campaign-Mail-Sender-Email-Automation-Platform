@@ -22,7 +22,7 @@ export const sendQuickEmail = async (req, res) => {
     if (result.success) {
       res.json({ success: true, message: 'Email dispatched successfully', result });
     } else {
-      res.status(result.missingSettings ? 400 : 502).json({ success: false, message: result.missingSettings ? result.error : 'Mail server rejected delivery. Check your SMTP settings and email logs.' });
+      res.status(result.missingSettings ? 400 : 502).json({ success: false, message: result.missingSettings ? result.error : 'Delivery unconfirmed. Check your mail provider and email logs before retrying.' });
     }
   } catch (error) {
     res.status(500).json({ message: error.message });

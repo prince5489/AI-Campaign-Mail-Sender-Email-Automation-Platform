@@ -34,7 +34,8 @@ const AIGeneratorModal = ({ isOpen, onClose, onSaveAsTemplate, onUseInComposer }
 
       const draft = data.data;
       setGeneratedResult({ ...draft, body: [draft.personalizedIntro, draft.body, draft.callToAction].filter(Boolean).join('\n\n') });
-      toast.success(data.data.fallback ? 'Template draft ready. Gemini was unavailable.' : 'AI draft ready');
+      if (data.data.fallback) toast.error('Template only. '+data.data.notice,{duration:7000});
+        else toast.success('Gemini draft ready');
     } catch (err) {
       toast.error('Failed to generate AI email copy');
     } finally {
