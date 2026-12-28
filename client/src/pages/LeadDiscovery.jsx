@@ -1,3 +1,4 @@
+import { mapListings } from '../../../server/services/mapListings.js';
 import React, { useState } from 'react';
 import api from '../services/api';
 import toast from 'react-hot-toast';
@@ -270,6 +271,20 @@ function Directory() {
       const {data} = await api.post('/lead-discovery/discover',{mode:'directory',keyword:term,city:place});
       setResult({...data,term});
     } catch(e) {
+      const fallback = e.response?.data?.fallback;
+      if (fallback) {
+        try {
+          const response = await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(fallback.query),{
+            credentials:'omit', signal:AbortSignal.timeout(16000)
+          });
+          if (!response.ok) throw new Error('Directory unavailable');
+          const data = await response.json();
+          if (!data.remark && Array.isArray(data.elements)) {
+            setResult({...mapListings(data,fallback.location,fallback.country),term});
+            return;
+          }
+        } catch { /* Show the directory error below. */ }
+      }
       setError(e.response?.data?.message || 'Search failed. Please retry.');
     } finally { setBusy(false); }
   }
@@ -283,7 +298,7 @@ function Directory() {
     </form>
     <div className="flex gap-2 flex-wrap">{[['Dentists','London'],['Software','Bengaluru'],['Cafés','Paris']].map(([term,place])=>
       <button key={term} disabled={busy} onClick={()=>search(term,place)} className="rounded-full bg-slate-800 px-4 py-2 text-sm hover:bg-indigo-900">{term} in {place}</button>)}</div>
-    <p className="text-xs text-slate-400">Search terms and map area go to Overpass. Data © <a className="underline" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · Cities by <a className="underline" href="https://www.geonames.org/">GeoNames</a> (CC BY). Emails are unverified.</p>
+    <p className="text-xs text-slate-400">Search terms and map area go to Overpass, directly from your browser if the server cannot connect. Data © <a className="underline" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · Cities by <a className="underline" href="https://www.geonames.org/">GeoNames</a> (CC BY). Emails are unverified.</p>
     {error && <p role="alert" className="text-amber-300">{error}</p>}
     {result && <><p role="status">{result.count} listings for {result.term} near {result.location} · {result.leads.filter(l=>l.email).length} with email{!result.count && '. Try a broader category or nearby city.'}</p>
       <div className="grid xl:grid-cols-2 gap-4">{result.leads.map(lead=><Listing key={lead.listing} lead={lead}/>)}</div></>}

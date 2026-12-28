@@ -1,3 +1,4 @@
+import { mapListings } from './mapListings.js';
 import axios from 'axios';
 
 const categories = new Map(Object.entries({
@@ -32,23 +33,22 @@ export async function directory(keyword, city) {
   const query = '[out:json][timeout:10];('+filters.map(f=>'nwr'+f+'["name"][~"^(contact:)?(website|email|phone)$"~"."]('+box+');').join('')+');out tags 40;';
   const cached = cache.get(query);
   if (cached?.expires > Date.now()) return cached.result;
-  const {data} = await axios.get(process.env.OVERPASS_URL || 'https://overpass-api.de/api/interpreter', {
-    params:{data:query}, paramsSerializer:{serialize:p=>'data='+encodeURIComponent(p.data)},
-    timeout:16000, maxContentLength:2000000,
-    headers:{'User-Agent':'EmailProAI/1.0 (https://emailpro-ai-api-32wy.onrender.com/about)'}
-  });
-  if (!Array.isArray(data?.elements) || data.remark) throw new Error('Directory unavailable');
   const country = regions.of(place.country);
-  const leads = data.elements.filter(e=>e.tags?.name).map(({type,id,tags:t})=>{
-    const email = (t['contact:email'] || t.email || '').split(';')[0].trim();
-    const site = t['contact:website'] || t.website || '';
-    return {name:t.name,company:t.name,country,phone:t['contact:phone'] || t.phone || '',
-      email:/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? email : '',
-      website:/^https?:\/\//i.test(site) ? site : '',
-      listing:'https://www.openstreetmap.org/'+type+'/'+id};
-  }).sort((a,b)=>Number(Boolean(b.email))-Number(Boolean(a.email)));
-  const result = {leads,count:leads.length,location:place.name+', '+country,success:true};
-  if (cache.size >= 100) cache.delete(cache.keys().next().value);
+  const location = place.name+', '+country;
+  let data;
+  try {
+    ({data} = await axios.get(process.env.OVERPASS_URL || 'https://overpass-api.de/api/interpreter', {
+    params:{data:query}, paramsSerializer:{serialize:p=>'data='+encodeURIComponent(p.data)},
+    family:4, timeout:16000, maxContentLength:2000000,
+    headers:{'User-Agent':'EmailProAI/1.0 (https://emailpro-ai-api-32wy.onrender.com/about)'}
+    }));
+  if (!Array.isArray(data?.elements) || data.remark) throw new Error('Directory unavailable');
+  } catch (err) {
+    console.warn('Directory request failed',err.response?.status || err.code || 'invalid response');
+    throw Object.assign(new Error('Directory unavailable'),{fallback:{query,country,location}});
+  }
+
+  const result = mapListings(data, location, country);
   cache.set(query,{result,expires:Date.now()+600000});
   return result;
 }

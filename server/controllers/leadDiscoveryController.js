@@ -14,7 +14,7 @@ export const discoverLeads = async (req, res) => {
         return res.json(await directory(keyword, req.body.city));
       } catch (err) {
         if (err.status === 400 && !err.isAxiosError) return res.status(400).json({message:err.message});
-        return res.status(503).json({message:'Public directory unavailable. Retry in a minute or search saved contacts.'});
+        return res.status(503).json({fallback:err.fallback,message:'Public directory unavailable. Retry in a minute or search saved contacts.'});
       }
     }
     const leads = await searchBuyerLeads({
