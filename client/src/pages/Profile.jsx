@@ -69,7 +69,7 @@ const Profile = () => {
           <div>
             <label className="text-slate-300 font-semibold block mb-1">Email Address</label>
             <input
-              type="email"
+              type="email" readOnly={import.meta.env.PROD}
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}

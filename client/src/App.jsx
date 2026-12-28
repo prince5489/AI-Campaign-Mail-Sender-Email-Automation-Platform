@@ -101,9 +101,9 @@ function App() {
           />
           <Routes>
             <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/register" element={import.meta.env.DEV ? <Register /> : <Navigate to="/login" replace />} />
+            <Route path="/forgot-password" element={import.meta.env.DEV ? <ForgotPassword /> : <Navigate to="/login" replace />} />
+            <Route path="/reset-password" element={import.meta.env.DEV ? <ResetPassword /> : <Navigate to="/login" replace />} />
 
             <Route element={<ProtectedRoute />}>
               <Route path="/*" element={<DashboardLayout />} />

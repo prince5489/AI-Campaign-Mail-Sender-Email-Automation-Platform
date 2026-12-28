@@ -1,47 +1,34 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { useNavigate, Link } from 'react-router-dom';
+import { Navigate, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Mail, Lock, Zap, ArrowRight, Chrome } from 'lucide-react';
+import { Mail, Lock, Zap, ArrowRight } from 'lucide-react';
 
 const Login = () => {
-  const [email, setEmail] = useState('demo@outreach.com');
-  const [password, setPassword] = useState('password123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const { login, googleLogin } = useAuth();
-  const navigate = useNavigate();
+  const { login, user, loading: checking } = useAuth();
+
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoading(true);
     try {
-      await login(email, password);
+      await login(email.trim().toLowerCase(), password);
       toast.success('Welcome back to EmailPro AI!');
-      navigate('/');
+
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Invalid email or password');
+      toast.error([401, 403].includes(err.response?.status)
+        ? 'Incorrect email or password. Use your owner account.'
+        : 'Unable to sign in right now. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleGoogleSimulatedLogin = async () => {
-    setLoading(true);
-    try {
-      await googleLogin({
-        email: 'google.user@emailpro.ai',
-        name: 'Alex Google User',
-        googleId: 'google_123456789',
-      });
-      toast.success('Logged in with Google OAuth!');
-      navigate('/');
-    } catch (err) {
-      toast.error('Google Auth failed');
-    } finally {
-      setLoading(false);
-    }
-  };
+  if (user) return <Navigate to="/" replace />;
 
   return (
     <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4 relative overflow-hidden">
@@ -55,31 +42,16 @@ const Login = () => {
             <Zap className="w-6 h-6 fill-current" />
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight">Sign in to EmailPro AI</h1>
-          <p className="text-xs text-slate-400">Enterprise AI Cold Email Automation Platform</p>
-        </div>
-
-        <button
-          onClick={handleGoogleSimulatedLogin}
-          type="button"
-          className="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-xs flex items-center justify-center gap-2 transition-all"
-        >
-          <Chrome className="w-4 h-4 text-indigo-400" />
-          <span>Continue with Google</span>
-        </button>
-
-        <div className="flex items-center gap-3">
-          <div className="flex-1 h-px bg-slate-800" />
-          <span className="text-[10px] text-slate-500 font-semibold uppercase">Or with email</span>
-          <div className="flex-1 h-px bg-slate-800" />
+          <p className="text-xs text-slate-400">Use your owner email and password to continue.</p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-4 text-xs">
           <div>
-            <label className="text-slate-300 font-semibold block mb-1">Email Address</label>
+            <label htmlFor="email" className="text-slate-300 font-semibold block mb-1">Email Address</label>
             <div className="relative">
               <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
-                type="email"
+                type="email" id="email" name="email" autoComplete="username"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -90,15 +62,12 @@ const Login = () => {
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-slate-300 font-semibold">Password</label>
-              <Link to="/forgot-password" className="text-[11px] text-indigo-400 hover:underline">
-                Forgot password?
-              </Link>
+              <label htmlFor="password" className="text-slate-300 font-semibold">Password</label>
             </div>
             <div className="relative">
               <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
-                type="password"
+                type="password" id="password" name="password" autoComplete="current-password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -109,20 +78,20 @@ const Login = () => {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || checking}
             className="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-extrabold text-xs shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 transition-all"
           >
-            <span>Sign In</span>
+            <span>{checking ? 'Checking session…' : loading ? 'Signing in…' : 'Sign In'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
 
-        <p className="text-center text-xs text-slate-400">
-          Don't have an account?{' '}
-          <Link to="/register" className="text-indigo-400 font-semibold hover:underline">
-            Create Account
-          </Link>
-        </p>
+        {import.meta.env.DEV && (
+          <div className="flex justify-between text-xs text-indigo-300">
+            <Link to="/forgot-password">Forgot password?</Link>
+            <Link to="/register">Create account</Link>
+          </div>
+        )}
       </div>
     </div>
   );

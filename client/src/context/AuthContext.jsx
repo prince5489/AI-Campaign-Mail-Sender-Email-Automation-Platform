@@ -4,65 +4,52 @@ import api from '../services/api';
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() => {
-    const savedUser = localStorage.getItem('user');
-    return savedUser ? JSON.parse(savedUser) : null;
-  });
+  const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const checkUserLoggedIn = async () => {
-      const token = localStorage.getItem('token');
-      if (token) {
-        try {
-          const { data } = await api.get('/auth/profile');
-          setUser(data);
-          localStorage.setItem('user', JSON.stringify(data));
-        } catch (err) {
-          console.error('Failed to verify session token:', err);
-          // Keep local user state if offline
-        }
-      } else {
-        // Provide demo user session if not logged in for instant access
-        const demoUser = {
-          _id: 'demo_user_id',
-          name: 'Alex Rivera (Admin)',
-          email: 'admin@emailpro.ai',
-          role: 'Admin',
-          companyName: 'EmailPro AI Corp',
-          token: 'demo_jwt_token',
-        };
-        setUser(demoUser);
-        localStorage.setItem('user', JSON.stringify(demoUser));
-        localStorage.setItem('token', demoUser.token);
-      }
+    const controller = new AbortController();
+    const token = localStorage.getItem('token');
+    localStorage.removeItem('user');
+    if (!token || token === 'demo_jwt_token') {
+      localStorage.removeItem('token');
       setLoading(false);
-    };
-
-    checkUserLoggedIn();
+      return;
+    }
+    api.get('/auth/profile', { signal: controller.signal, timeout: 30000 })
+      .then(({ data }) => {
+        if (token === localStorage.getItem('token') && data?._id) setUser(data);
+      })
+      .catch(() => {
+        // The API interceptor clears rejected tokens. Never trust a cached profile.
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, []);
+
+  const saveSession = ({ token, ...profile }) => {
+    if (!token || !profile._id) throw new Error('Invalid session response');
+    localStorage.setItem('token', token);
+    setUser(profile);
+  };
 
   const login = async (email, password) => {
     const { data } = await api.post('/auth/login', { email, password });
-    localStorage.setItem('token', data.token);
-    localStorage.setItem('user', JSON.stringify(data));
-    setUser(data);
+    saveSession(data);
     return data;
   };
 
   const register = async (name, email, password, role, companyName) => {
     const { data } = await api.post('/auth/register', { name, email, password, role, companyName });
-    localStorage.setItem('token', data.token);
-    localStorage.setItem('user', JSON.stringify(data));
-    setUser(data);
+    saveSession(data);
     return data;
   };
 
   const googleLogin = async (googleData) => {
     const { data } = await api.post('/auth/google', googleData);
-    localStorage.setItem('token', data.token);
-    localStorage.setItem('user', JSON.stringify(data));
-    setUser(data);
+    saveSession(data);
     return data;
   };
 
@@ -84,8 +71,7 @@ export const AuthProvider = ({ children }) => {
 
   const updateProfile = async (updatedData) => {
     const { data } = await api.put('/auth/profile', updatedData);
-    localStorage.setItem('user', JSON.stringify(data));
-    setUser(data);
+    saveSession(data);
     return data;
   };
 

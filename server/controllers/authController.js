@@ -158,7 +158,7 @@ export const updateUserProfile = async (req, res) => {
     const user = await User.findById(req.user._id);
     if (user) {
       user.name = req.body.name || user.name;
-      user.email = req.body.email || user.email;
+      if (process.env.NODE_ENV !== 'production') user.email = req.body.email || user.email;
       user.companyName = req.body.companyName || user.companyName;
       user.companyWebsite = req.body.companyWebsite || user.companyWebsite;
       if (req.body.password) {
@@ -166,6 +166,9 @@ export const updateUserProfile = async (req, res) => {
       }
       const updatedUser = await user.save();
       res.json({
+        companyName: updatedUser.companyName,
+        companyWebsite: updatedUser.companyWebsite,
+        avatar: updatedUser.avatar,
         _id: updatedUser._id,
         name: updatedUser.name,
         email: updatedUser.email,

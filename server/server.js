@@ -52,8 +52,14 @@ if (production) {
   }
   app.use('/api/auth', (req, res, next) => {
     if (req.path === '/profile') return next();
-    if (req.path === '/login' && typeof req.body?.email === 'string' &&
-        req.body.email === email && typeof req.body.password === 'string') return next();
+    if (req.path === '/login') {
+      if (typeof req.body?.email !== 'string' || req.body.email.trim().toLowerCase() !== email ||
+          typeof req.body.password !== 'string') {
+        return res.status(401).json({ message: 'Invalid email or password' });
+      }
+      req.body.email = email;
+      return next();
+    }
     res.sendStatus(403);
   });
 }
