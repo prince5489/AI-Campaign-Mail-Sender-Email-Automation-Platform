@@ -57,6 +57,16 @@ try {
   assert.equal(batch.importedCount,1);
   assert.equal(batch.skippedDuplicates,2);
   assert.equal(batch.skippedInvalid,1);
+  const findPublic = (keyword,city='London, GB',status=200) =>
+    check('lead-discovery/discover','POST',{keyword,city,mode:'directory'},status);
+  const results = await findPublic('dentists');
+  assert.equal(results.count,2);
+  assert.equal(results.leads[0].email,'clinic@example.test');
+  assert.equal(results.leads[1].website,'');
+  assert.equal(results.leads[1].email,'');
+  await findPublic('offline','London',503);
+  await findPublic('test','unknown-place-123',400);
+  await findPublic('[]','London',400);
   assert.equal((await check('lead-discovery/discover','POST',{keyword:'Example'})).count,2);
   assert.equal((await check('contacts/extract-emails','POST',{website:'example.test'})).count,1);
   await check('contacts/batch-classify','POST',{contactIds:[contact._id]});

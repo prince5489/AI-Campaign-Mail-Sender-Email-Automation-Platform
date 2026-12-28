@@ -17,7 +17,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 
-const LeadDiscovery = () => {
+const SavedContacts = () => {
   const [keyword, setKeyword] = useState('');
   const [source, setSource] = useState('All');
   const [country, setCountry] = useState('');
@@ -223,4 +223,80 @@ const LeadDiscovery = () => {
   );
 };
 
-export default LeadDiscovery;
+const field = 'min-w-0 rounded-lg bg-slate-950 border border-slate-700 px-4 py-3 text-white';
+const button = 'rounded-lg bg-indigo-600 hover:bg-indigo-500 px-5 py-3 text-white font-semibold disabled:opacity-60';
+
+function Listing({lead}) {
+  const [state,setState] = useState('');
+  async function save(event) {
+    event.preventDefault();
+    const email = event.currentTarget.elements.email.value.trim();
+    setState('Saving…');
+    try {
+      const { listing, ...contact } = lead;
+      await api.post('/contacts',{...contact,email,source:'Business Directories',notes:'© OpenStreetMap contributors • '+listing});
+      setState('Saved');
+    } catch(error) {
+      if(error.response?.status === 409) return setState('Already saved');
+      setState('');
+      toast.error(error.response?.data?.message || 'Could not save contact');
+    }
+  }
+  return <article className="bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col gap-3">
+    <h2 className="font-bold text-white break-words">{lead.name}</h2>
+    <div className="flex flex-wrap gap-4 text-sm text-indigo-300">
+      <a href={lead.listing} target="_blank" rel="noreferrer">Map listing ↗</a>
+      {lead.website && <a href={lead.website} target="_blank" rel="noreferrer">Website ↗</a>}
+      <span className="text-slate-400">{lead.phone}</span>
+    </div>
+    <form onSubmit={save} className="mt-auto flex flex-wrap gap-2 text-sm">
+      <input required type="email" name="email" aria-label={'Email for '+lead.name} disabled={!!state}
+        defaultValue={lead.email} placeholder="No public email · enter one to save" className={field+' flex-1 w-full basis-60'}/>
+      <button disabled={!!state} className={button}>{state || 'Save contact'}</button>
+    </form>
+  </article>;
+}
+
+function Directory() {
+  const [keyword,setKeyword] = useState('');
+  const [city,setCity] = useState('');
+  const [result,setResult] = useState(null);
+  const [error,setError] = useState('');
+  const [busy,setBusy] = useState(false);
+  async function search(term,place) {
+    setBusy(true); setError(''); setResult(null);
+    setKeyword(term); setCity(place);
+    try {
+      const {data} = await api.post('/lead-discovery/discover',{mode:'directory',keyword:term,city:place});
+      setResult({...data,term});
+    } catch(e) {
+      setError(e.response?.data?.message || 'Search failed. Please retry.');
+    } finally { setBusy(false); }
+  }
+  return <div className="space-y-5 text-slate-300">
+    <h1 className="text-3xl font-bold text-white">Lead Discovery</h1>
+    <p>Find businesses near a city center with a published website, phone or email. Review each listing before saving.</p>
+    <form className="grid sm:grid-cols-[1fr_1fr_auto] gap-3" onSubmit={e=>{e.preventDefault();search(keyword,city)}}>
+      <input required disabled={busy} className={field} value={keyword} onChange={e=>setKeyword(e.target.value)} aria-label="Category or business" placeholder="Category or business"/>
+      <input required disabled={busy} className={field} value={city} onChange={e=>setCity(e.target.value)} aria-label="City" placeholder="City, e.g. London, GB"/>
+      <button disabled={busy} className={button}>{busy?'Searching…':'Find businesses'}</button>
+    </form>
+    <div className="flex gap-2 flex-wrap">{[['Dentists','London'],['Software','Bengaluru'],['Cafés','Paris']].map(([term,place])=>
+      <button key={term} disabled={busy} onClick={()=>search(term,place)} className="rounded-full bg-slate-800 px-4 py-2 text-sm hover:bg-indigo-900">{term} in {place}</button>)}</div>
+    <p className="text-xs text-slate-400">Search terms and map area go to Overpass. Data © <a className="underline" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · Cities by <a className="underline" href="https://www.geonames.org/">GeoNames</a> (CC BY). Emails are unverified.</p>
+    {error && <p role="alert" className="text-amber-300">{error}</p>}
+    {result && <><p role="status">{result.count} listings for {result.term} near {result.location} · {result.leads.filter(l=>l.email).length} with email{!result.count && '. Try a broader category or nearby city.'}</p>
+      <div className="grid xl:grid-cols-2 gap-4">{result.leads.map(lead=><Listing key={lead.listing} lead={lead}/>)}</div></>}
+  </div>;
+}
+
+export default function LeadDiscovery() {
+  const [mode,setMode] = useState('Public directory');
+  return <>
+    <div className="flex gap-2 mb-6">{['Public directory','Saved contacts'].map(label=>
+      <button key={label} aria-pressed={mode===label} onClick={()=>setMode(label)}
+        className={mode===label?button:'rounded-lg bg-slate-800 text-slate-300 px-4 py-3'}>{label}</button>)}</div>
+    <div hidden={mode!=='Public directory'}><Directory/></div>
+    <div hidden={mode!=='Saved contacts'}><SavedContacts/></div>
+  </>;
+}

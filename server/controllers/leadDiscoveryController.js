@@ -1,3 +1,4 @@
+import { directory } from '../services/directory.js';
 import { searchBuyerLeads } from '../services/leadDiscoveryService.js';
 
 export const discoverLeads = async (req, res) => {
@@ -8,6 +9,14 @@ export const discoverLeads = async (req, res) => {
       return res.status(400).json({ message: 'Keyword search query is required' });
     }
 
+    if (req.body.mode === 'directory') {
+      try {
+        return res.json(await directory(keyword, req.body.city));
+      } catch (err) {
+        if (err.status === 400 && !err.isAxiosError) return res.status(400).json({message:err.message});
+        return res.status(503).json({message:'Public directory unavailable. Retry in a minute or search saved contacts.'});
+      }
+    }
     const leads = await searchBuyerLeads({
       keyword,
       source: source || 'All',

@@ -1,3 +1,4 @@
+import { rateLimit } from 'express-rate-limit';
 import express from 'express';
 import multer from 'multer';
 import { discoverLeads } from '../controllers/leadDiscoveryController.js';
@@ -18,7 +19,10 @@ const router = express.Router();
 
 router.use(protect);
 
-router.post('/discover', discoverLeads);
+router.post('/discover', rateLimit({
+  windowMs:60000, limit:10, keyGenerator:req=>String(req.user._id),
+  skip:req=>req.body?.mode !== 'directory', message:{message:'Please wait a minute before searching again.'}
+}), discoverLeads);
 router.route('/bulk-delete').post(bulkDeleteLeads);
 router.route('/import').post(upload.single('file'), importLeads);
 router.route('/export').get(exportLeads);
