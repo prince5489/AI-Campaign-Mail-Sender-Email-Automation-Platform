@@ -19,7 +19,7 @@ export const getLeads = async (req, res, next) => {
   try {
     const { search, status, source, industry, sort, page = 1, limit = 50, kanban } = req.query;
 
-    const query = {};
+    const query = { userId: req.user._id };
 
     if (search) {
       query.$or = [
@@ -88,7 +88,7 @@ export const getLeads = async (req, res, next) => {
 
 export const getLeadById = async (req, res, next) => {
   try {
-    const lead = await Lead.findById(req.params.id);
+    const lead = await Lead.findOne({ _id: req.params.id, userId: req.user._id });
     if (!lead) return res.status(404).json({ message: 'Lead not found' });
 
     const activities = await Activity.find({ leadId: lead._id }).sort({ timestamp: -1 });
@@ -110,7 +110,7 @@ export const createLead = async (req, res, next) => {
     }
 
     // Duplicate check
-    const existing = await Lead.findOne({ email: email.toLowerCase() });
+    const existing = await Lead.findOne({ userId: req.user._id, email: email.toLowerCase() });
     if (existing) {
       return res.status(400).json({
         message: `Lead with email '${email}' already exists (${existing.companyName})`,
@@ -120,7 +120,7 @@ export const createLead = async (req, res, next) => {
 
     const score = calculateScore(req.body);
 
-    const lead = await Lead.create({
+    const lead = await Lead.create({ userId: req.user._id,
       companyName,
       contactName,
       email: email.toLowerCase(),
@@ -150,11 +150,13 @@ export const createLead = async (req, res, next) => {
 
 export const updateLead = async (req, res, next) => {
   try {
-    const lead = await Lead.findById(req.params.id);
+    const lead = await Lead.findOne({ _id: req.params.id, userId: req.user._id });
     if (!lead) return res.status(404).json({ message: 'Lead not found' });
 
     const oldStatus = lead.status;
-    Object.assign(lead, req.body);
+    for (const field of ['companyName','contactName','email','phone','website','linkedinUrl','industry','country','source','status','notes','tags']) {
+      if (Object.hasOwn(req.body, field)) lead.set(field,req.body[field]);
+    }
     lead.score = calculateScore(lead);
 
     const updated = await lead.save();
@@ -175,7 +177,7 @@ export const updateLead = async (req, res, next) => {
 
 export const deleteLead = async (req, res, next) => {
   try {
-    const lead = await Lead.findByIdAndDelete(req.params.id);
+    const lead = await Lead.findOneAndDelete({ _id: req.params.id, userId: req.user._id });
     if (!lead) return res.status(404).json({ message: 'Lead not found' });
     res.json({ message: 'Lead removed successfully', id: req.params.id });
   } catch (error) {
@@ -189,7 +191,7 @@ export const bulkDeleteLeads = async (req, res, next) => {
     if (!Array.isArray(ids) || ids.length === 0) {
       return res.status(400).json({ message: 'No lead IDs provided for bulk delete' });
     }
-    await Lead.deleteMany({ _id: { $in: ids } });
+    await Lead.deleteMany({ userId: req.user._id, _id: { $in: ids } });
     res.json({ message: `Successfully deleted ${ids.length} leads` });
   } catch (error) {
     next(error);
@@ -208,14 +210,14 @@ export const importLeads = async (req, res, next) => {
     let skippedDuplicates = 0;
 
     for (const row of parsedRows) {
-      const existing = await Lead.findOne({ email: row.email.toLowerCase() });
+      const existing = await Lead.findOne({ userId: req.user._id, email: row.email.toLowerCase() });
       if (existing) {
         skippedDuplicates++;
         continue;
       }
 
       const score = calculateScore(row);
-      const newLead = await Lead.create({
+      const newLead = await Lead.create({ userId: req.user._id,
         ...row,
         email: row.email.toLowerCase(),
         score,
@@ -243,7 +245,7 @@ export const importLeads = async (req, res, next) => {
 export const exportLeads = async (req, res, next) => {
   try {
     const { format = 'csv', ids } = req.query;
-    let query = {};
+    let query = { userId: req.user._id };
     if (ids) {
       const idArray = ids.split(',');
       query._id = { $in: idArray };

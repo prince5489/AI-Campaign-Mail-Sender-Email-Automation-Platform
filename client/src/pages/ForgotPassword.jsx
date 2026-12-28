@@ -7,16 +7,15 @@ import { Mail, Zap, ArrowRight } from 'lucide-react';
 const ForgotPassword = () => {
   const [email, setEmail] = useState('');
   const [submitted, setSubmitted] = useState(false);
-  const [resetToken, setResetToken] = useState('');
+
   const { forgotPassword } = useAuth();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const data = await forgotPassword(email);
+      await forgotPassword(email);
       setSubmitted(true);
-      if (data.resetToken) setResetToken(data.resetToken);
-      toast.success('Password reset instructions generated!');
+
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to request reset');
     }
@@ -57,19 +56,8 @@ const ForgotPassword = () => {
         ) : (
           <div className="space-y-4 text-xs text-center">
             <p className="text-emerald-400 font-semibold">
-              Reset token generated for dev environment!
+              If an account matches that address, check its inbox for a link that expires in 30 minutes.
             </p>
-            {resetToken && (
-              <div className="p-3 bg-slate-800 rounded-xl font-mono text-[11px] break-all border border-slate-700">
-                Token: {resetToken}
-              </div>
-            )}
-            <Link
-              to={`/reset-password?token=${resetToken}`}
-              className="inline-block w-full py-3 rounded-xl bg-indigo-600 font-bold text-white text-xs"
-            >
-              Proceed to Reset Password
-            </Link>
           </div>
         )}
 

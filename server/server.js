@@ -5,6 +5,9 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { connectDB } from './config/db.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import Lead from './models/Lead.js';
+import Template from './models/Template.js';
+import { randomBytes } from 'node:crypto';
 import User from './models/User.js';
 import { startScheduledEmailRunner } from './services/mailerService.js';
 
@@ -31,11 +34,14 @@ const __dirname = path.dirname(__filename);
 const app = express();
 
 // Body Parser & Security Middleware
-app.use(cors());
+if (process.env.RENDER) app.set('trust proxy', 1);
+if (process.env.NODE_ENV !== 'production') {
+  app.use(cors());
+  process.env.JWT_SECRET ||= randomBytes(32).toString('hex');
+}
+app.use('/api/auth', express.json({ limit: '12kb' }));
 app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ extended: true, limit: '20mb' }));
-
-// Static directory for file upload attachments
 
 
 const production = process.env.NODE_ENV === 'production';
@@ -44,24 +50,17 @@ if (production && (!MONGODB_URI || !OWNER_EMAIL || !(JWT_SECRET?.length >= 32)))
   throw new Error('Missing production database, owner email or JWT secret');
 }
 await connectDB();
+if (production) await User.init();
 if (production) {
   const email = OWNER_EMAIL.trim().toLowerCase();
   if (!(await User.exists({ email }))) {
     if (!(INITIAL_PASSWORD?.length >= 16)) throw new Error('Set a strong initial owner password');
     await User.create({ name: 'Owner', email, password: INITIAL_PASSWORD, role: 'Admin' });
   }
-  app.use('/api/auth', (req, res, next) => {
-    if (req.path === '/profile') return next();
-    if (req.path === '/login') {
-      if (typeof req.body?.email !== 'string' || req.body.email.trim().toLowerCase() !== email ||
-          typeof req.body.password !== 'string') {
-        return res.status(401).json({ message: 'Invalid email or password' });
-      }
-      req.body.email = email;
-      return next();
-    }
-    res.sendStatus(403);
-  });
+  // Assign legacy records from the original single-owner deployment once.
+  const owner = await User.findOne({ email });
+  await Promise.all([Lead, Template].map(Model =>
+    Model.updateMany({ userId: null }, { $set: { userId: owner._id } })));
 }
 if (process.env.ENABLE_SCHEDULED_EMAILS === 'true') startScheduledEmailRunner();
 

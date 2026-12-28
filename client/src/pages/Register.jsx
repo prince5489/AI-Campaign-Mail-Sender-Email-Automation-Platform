@@ -1,3 +1,4 @@
+import GoogleButton from '../components/GoogleButton';
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
@@ -9,7 +10,7 @@ const Register = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [companyName, setCompanyName] = useState('');
-  const [role, setRole] = useState('User');
+
   const [loading, setLoading] = useState(false);
 
   const { register } = useAuth();
@@ -19,7 +20,7 @@ const Register = () => {
     e.preventDefault();
     setLoading(true);
     try {
-      await register(name, email, password, role, companyName);
+      await register(name, email, password, companyName);
       toast.success('Account created successfully! Welcome to EmailPro AI.');
       navigate('/');
     } catch (err) {
@@ -85,24 +86,13 @@ const Register = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-slate-300 font-semibold block mb-1">Role Type</label>
-              <select
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-                className="w-full px-3 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white"
-              >
-                <option value="User font-semibold">User (Standard)</option>
-                <option value="Admin">Admin (Full Control)</option>
-              </select>
-            </div>
+          <div>
             <div>
               <label className="text-slate-300 font-semibold block mb-1">Password</label>
               <input
-                type="password"
+                type="password" minLength={10} autoComplete="new-password"
                 required
-                placeholder="••••••••"
+                placeholder="At least 10 characters"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full px-3 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:ring-2 focus:ring-indigo-500"
@@ -119,6 +109,8 @@ const Register = () => {
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
+        <GoogleButton signup />
+        <Link to="/privacy" className="block text-center text-xs text-indigo-300">Privacy notice</Link>
 
         <p className="text-center text-xs text-slate-400">
           Already have an account?{' '}

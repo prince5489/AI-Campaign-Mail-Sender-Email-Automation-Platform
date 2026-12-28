@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { Toaster } from 'react-hot-toast';
 
@@ -24,6 +24,7 @@ import EmailHistory from './pages/EmailHistory';
 import Settings from './pages/Settings';
 import AdminPanel from './pages/AdminPanel';
 import Profile from './pages/Profile';
+import PublicInfo from './pages/PublicInfo';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
@@ -35,6 +36,7 @@ function ContactSearch() {
 }
 
 const DashboardLayout = () => {
+  const { user } = useAuth();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isAIGeneratorOpen, setIsAIGeneratorOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
@@ -69,7 +71,7 @@ const DashboardLayout = () => {
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/automation" element={<Automation />} />
             <Route path="/settings" element={<Settings />} />
-            <Route path="/admin" element={<AdminPanel />} />
+            <Route path="/admin" element={user.role === 'Admin' ? <AdminPanel /> : <Navigate to="/" replace />} />
             <Route path="/profile" element={<Profile />} />
 
             <Route path="*" element={<Navigate to="/" replace />} />
@@ -108,10 +110,12 @@ function App() {
             }}
           />
           <Routes>
+            <Route path="/about" element={<PublicInfo />} />
+            <Route path="/privacy" element={<PublicInfo privacy />} />
             <Route path="/login" element={<Login />} />
-            <Route path="/register" element={import.meta.env.DEV ? <Register /> : <Navigate to="/login" replace />} />
-            <Route path="/forgot-password" element={import.meta.env.DEV ? <ForgotPassword /> : <Navigate to="/login" replace />} />
-            <Route path="/reset-password" element={import.meta.env.DEV ? <ResetPassword /> : <Navigate to="/login" replace />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
 
             <Route element={<ProtectedRoute />}>
               <Route path="/*" element={<DashboardLayout />} />

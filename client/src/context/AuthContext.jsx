@@ -41,14 +41,14 @@ export const AuthProvider = ({ children }) => {
     return data;
   };
 
-  const register = async (name, email, password, role, companyName) => {
-    const { data } = await api.post('/auth/register', { name, email, password, role, companyName });
+  const register = async (name, email, password, companyName) => {
+    const { data } = await api.post('/auth/register', { name, email, password, companyName });
     saveSession(data);
     return data;
   };
 
-  const googleLogin = async (googleData) => {
-    const { data } = await api.post('/auth/google', googleData);
+  const googleLogin = async (credential, link = false) => {
+    const { data } = await api.post(link ? '/auth/google/link' : '/auth/google', { credential });
     saveSession(data);
     return data;
   };

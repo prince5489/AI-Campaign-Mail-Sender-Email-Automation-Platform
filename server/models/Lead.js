@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 
 const leadSchema = new mongoose.Schema(
   {
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true },
     companyName: {
       type: String,
       required: [true, 'Company name is required'],

@@ -29,6 +29,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    sessionVersion: { type: Number, default: 0 },
     googleId: {
       type: String,
       default: '',
@@ -51,6 +52,8 @@ const userSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+userSchema.index({ googleId: 1 }, { unique: true, partialFilterExpression: { googleId: { $gt: '' } } });
 
 userSchema.pre('save', async function (next) {
   if (!this.isModified('password')) return next();

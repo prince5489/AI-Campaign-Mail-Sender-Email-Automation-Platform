@@ -12,3 +12,17 @@ nodemailer.createTransport = () => ({
     return { messageId: 'local' };
   }
 });
+
+import { OAuth2Client } from 'google-auth-library';
+OAuth2Client.prototype.verifyIdToken = async ({ idToken, audience }) => {
+  if (audience !== 'test-client' || !['verified','linked','unverified'].includes(idToken)) throw new Error('Invalid Google token');
+  return { getPayload: () => ({
+    email: idToken === 'linked' ? 'second@example.test' : 'google@example.test',
+    sub: idToken, name: 'OAuth fixture', email_verified: idToken !== 'unverified'
+  }) };
+};
+globalThis.fetch = async (url, options) => {
+  if (url !== 'https://api.resend.com/emails') throw new Error('Outbound traffic blocked');
+  appendFileSync(process.env.MAIL_CAPTURE + '.reset', options.body + '\n');
+  return { ok:true };
+};

@@ -59,6 +59,10 @@ export const updateSettings = async (req, res) => {
       if (key !== 'pass' || value) settings.set('smtpSettings.' + key, value);
     }
 
+    if (req.user.role !== 'Admin' && settings.smtpSettings?.host &&
+        !/^(smtp\.(gmail|office365|outlook|sendgrid|yahoo)\.(com|net)|email-smtp\.[a-z0-9-]+\.amazonaws\.com)$/i.test(settings.smtpSettings.host)) {
+      return res.status(400).json({ message: 'Select a supported mail provider.' });
+    }
     const updated = await settings.save();
     res.json(publicSettings(updated));
   } catch (error) {

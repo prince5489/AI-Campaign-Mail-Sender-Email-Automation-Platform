@@ -45,7 +45,9 @@ export const updateTemplate = async (req, res, next) => {
     const template = await EmailTemplate.findOne({ _id: req.params.id, userId: req.user._id });
     if (!template) return res.status(404).json({ message: 'Template not found' });
 
-    Object.assign(template, req.body);
+    for (const key of ['title','subject','body','category']) {
+      if (Object.hasOwn(req.body,key)) template.set(key,req.body[key]);
+    }
     const updated = await template.save();
     res.json(updated);
   } catch (error) {

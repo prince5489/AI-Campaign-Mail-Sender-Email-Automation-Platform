@@ -51,6 +51,14 @@ const AdminPanel = () => {
     }
   };
 
+  const changeStatus = async account => {
+    const status = account.status === 'Active' ? 'Suspended' : 'Active';
+    try {
+      await api.put('/admin/users/' + account._id, { status });
+      await fetchAdminData();
+    } catch { toast.error('Cannot change this account'); }
+  };
+
   const handleDeleteUser = async (userId) => {
     if (!window.confirm('Permanently delete this user account?')) return;
     try {
@@ -125,6 +133,9 @@ const AdminPanel = () => {
                     </span>
                   </td>
                   <td className="p-3 text-right">
+                    {u._id !== user._id && <button className="mr-3 text-indigo-300" onClick={() => changeStatus(u)}>
+                      {u.status === 'Active' ? 'Suspend' : 'Reactivate'}
+                    </button>}
                     <button
                       disabled={u._id === user._id} onClick={() => handleDeleteUser(u._id)}
                       className="p-1.5 rounded-lg bg-rose-950/40 hover:bg-rose-900/60 text-rose-400 border border-rose-900/40"

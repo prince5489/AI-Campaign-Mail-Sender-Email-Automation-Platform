@@ -13,7 +13,7 @@ import {
 } from '../controllers/leadController.js';
 import { protect } from '../middleware/authMiddleware.js';
 
-const upload = multer();
+const upload = multer({ limits: { fileSize: 5 * 1024 * 1024 } });
 const router = express.Router();
 
 router.use(protect);

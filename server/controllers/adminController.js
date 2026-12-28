@@ -19,7 +19,11 @@ export const updateUserRoleAdmin = async (req, res) => {
       return res.status(404).json({ message: 'User not found' });
     }
 
+    if (user.email === process.env.OWNER_EMAIL?.trim().toLowerCase()) return res.sendStatus(403);
+    if (role && !['User','Admin'].includes(role)) return res.sendStatus(400);
+    if (status && !['Active','Suspended'].includes(status)) return res.sendStatus(400);
     if (role) user.role = role;
+    if (status && status !== user.status) user.sessionVersion++;
     if (status) user.status = status;
 
     await user.save();
@@ -36,6 +40,7 @@ export const deleteUserAdmin = async (req, res) => {
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
+    if (user.email === process.env.OWNER_EMAIL?.trim().toLowerCase()) return res.sendStatus(403);
     await user.deleteOne();
     res.json({ message: 'User permanently deleted' });
   } catch (error) {
@@ -45,7 +50,7 @@ export const deleteUserAdmin = async (req, res) => {
 
 export const getSystemLogsAdmin = async (req, res) => {
   try {
-    const logs = await EmailLog.find()
+    const logs = await EmailLog.find({ userId: req.user._id })
       .populate('userId', 'name email')
       .sort({ createdAt: -1 })
       .limit(50);

@@ -1,3 +1,4 @@
+import GoogleButton from '../components/GoogleButton';
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
@@ -10,6 +11,7 @@ const Profile = () => {
   const [email, setEmail] = useState(user?.email || '');
   const [companyName, setCompanyName] = useState(user?.companyName || '');
   const [password, setPassword] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
   const [saving, setSaving] = useState(false);
 
   const handleSubmit = async (e) => {
@@ -17,13 +19,14 @@ const Profile = () => {
     setSaving(true);
     try {
       const payload = { name, email, companyName };
-      if (password) payload.password = password;
+      if (password) Object.assign(payload, { password, currentPassword });
 
       await updateProfile(payload);
       toast.success('Profile details updated!');
       setPassword('');
+      setCurrentPassword('');
     } catch (err) {
-      toast.error('Failed to update profile');
+      toast.error(err.response?.data?.message || 'Failed to update profile');
     } finally {
       setSaving(false);
     }
@@ -90,7 +93,7 @@ const Profile = () => {
           <div>
             <label className="text-slate-300 font-semibold block mb-1">New Password (leave blank to keep current)</label>
             <input
-              type="password"
+              type="password" minLength={10} autoComplete="new-password"
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -98,6 +101,9 @@ const Profile = () => {
             />
           </div>
 
+          {password && <input type="password" autoComplete="current-password" required
+            placeholder="Current password" className="w-full p-3 rounded-xl bg-slate-800 text-white"
+            value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} />}
           <div className="pt-3 border-t border-slate-800 flex justify-end">
             <button
               type="submit"
@@ -110,6 +116,9 @@ const Profile = () => {
           </div>
         </div>
       </form>
+      <div className="rounded-xl bg-slate-900 p-5 text-sm text-white">
+        {user.googleLinked ? 'Google account connected' : <><p className="mb-3">Connect Google using your profile email</p><GoogleButton link /></>}
+      </div>
     </div>
   );
 };

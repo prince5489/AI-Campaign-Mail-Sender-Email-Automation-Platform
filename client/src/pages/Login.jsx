@@ -1,3 +1,4 @@
+import GoogleButton from '../components/GoogleButton';
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Navigate, Link } from 'react-router-dom';
@@ -21,7 +22,7 @@ const Login = () => {
 
     } catch (err) {
       toast.error([401, 403].includes(err.response?.status)
-        ? 'Incorrect email or password. Use your owner account.'
+        ? 'Incorrect email or password.'
         : 'Unable to sign in right now. Please try again.');
     } finally {
       setLoading(false);
@@ -42,7 +43,7 @@ const Login = () => {
             <Zap className="w-6 h-6 fill-current" />
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight">Sign in to EmailPro AI</h1>
-          <p className="text-xs text-slate-400">Use your owner email and password to continue.</p>
+          <p className="text-xs text-slate-400">Use your email and password or continue with Google.</p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-4 text-xs">
@@ -86,12 +87,12 @@ const Login = () => {
           </button>
         </form>
 
-        {import.meta.env.DEV && (
+        <GoogleButton />
           <div className="flex justify-between text-xs text-indigo-300">
             <Link to="/forgot-password">Forgot password?</Link>
             <Link to="/register">Create account</Link>
           </div>
-        )}
+        <p className="text-center text-xs text-slate-400"><Link to="/about">About EmailPro AI</Link> · <Link to="/privacy">Privacy</Link></p>
       </div>
     </div>
   );

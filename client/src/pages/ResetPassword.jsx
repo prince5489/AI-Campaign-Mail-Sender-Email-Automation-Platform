@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Lock, Zap, CheckCircle } from 'lucide-react';
 
 const ResetPassword = () => {
-  const [searchParams] = useSearchParams();
-  const [resetToken, setResetToken] = useState(searchParams.get('token') || '');
+
+  const resetToken = window.location.hash.slice(1);
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const { resetPassword } = useAuth();
+  const { resetPassword, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -19,7 +19,8 @@ const ResetPassword = () => {
     try {
       await resetPassword(resetToken, password);
       toast.success('Password updated successfully! Please login.');
-      navigate('/login');
+      logout();
+      navigate('/login', { replace: true });
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to reset password');
     } finally {
@@ -35,25 +36,14 @@ const ResetPassword = () => {
             <Zap className="w-6 h-6" />
           </div>
           <h1 className="text-2xl font-extrabold">Set New Password</h1>
-          <p className="text-xs text-slate-400">Enter your reset token and new password</p>
+          <p className="text-xs text-slate-400">Use the link in your email and choose at least 10 characters.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           <div>
-            <label className="text-slate-300 font-semibold block mb-1">Reset Token</label>
-            <input
-              type="text"
-              required
-              value={resetToken}
-              onChange={(e) => setResetToken(e.target.value)}
-              className="w-full px-3.5 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono"
-            />
-          </div>
-
-          <div>
             <label className="text-slate-300 font-semibold block mb-1">New Password</label>
             <input
-              type="password"
+              type="password" minLength={10} autoComplete="new-password"
               required
               placeholder="••••••••"
               value={password}

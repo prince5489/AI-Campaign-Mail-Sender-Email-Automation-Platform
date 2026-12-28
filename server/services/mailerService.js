@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import User from '../models/User.js';
 import EmailLog from '../models/EmailLog.js';
 import Campaign from '../models/Campaign.js';
 import Settings from '../models/Settings.js';
@@ -8,10 +9,10 @@ import crypto from 'crypto';
  * Creates Nodemailer transporter based on user or global SMTP settings
  */
 function hasCredentials(settings = {}) {
-  if (settings.provider === 'SendGrid') return Boolean((settings.pass || process.env.SENDGRID_API_KEY) && settings.fromEmail);
-  if (settings.provider === 'Amazon SES') return Boolean((settings.user || process.env.SES_USER) && (settings.pass || process.env.SES_PASS));
-  return Boolean((settings.user || process.env.SMTP_USER || process.env.GMAIL_USER) &&
-    (settings.pass || process.env.SMTP_PASS || process.env.GMAIL_PASS));
+  if (settings.provider === 'SendGrid') return Boolean((settings.pass) && settings.fromEmail);
+  if (settings.provider === 'Amazon SES') return Boolean((settings.user) && (settings.pass));
+  return Boolean((settings.user) &&
+    (settings.pass));
 }
 
 export async function mailConfigured(userId) {
@@ -28,7 +29,7 @@ export const createTransporter = (settings = {}) => {
       port: 587,
       auth: {
         user: 'apikey',
-        pass: settings.pass || process.env.SENDGRID_API_KEY || '',
+        pass: settings.pass || '',
       },
     });
   }
@@ -39,8 +40,8 @@ export const createTransporter = (settings = {}) => {
       port: 465,
       secure: true,
       auth: {
-        user: settings.user || process.env.SES_USER || '',
-        pass: settings.pass || process.env.SES_PASS || '',
+        user: settings.user || '',
+        pass: settings.pass || '',
       },
     });
   }
@@ -63,8 +64,8 @@ export const createTransporter = (settings = {}) => {
     port: Number(settings.port) || Number(process.env.SMTP_PORT) || 587,
     secure: Number(settings.port) === 465 || settings.secure || false,
     auth: {
-      user: settings.user || process.env.SMTP_USER || process.env.GMAIL_USER || '',
-      pass: settings.pass || process.env.SMTP_PASS || process.env.GMAIL_PASS || '',
+      user: settings.user || '',
+      pass: settings.pass || '',
     },
     tls: {
       rejectUnauthorized: true,
@@ -104,6 +105,7 @@ export const sendEmail = async ({ to, subject, html, text, attachments = [], cam
     }
   }
 
+  if (!await User.exists({ _id: userId, status: 'Active' })) return { success: false, missingSettings: true };
   if (!hasCredentials(smtpConfig)) {
     return { success: false, missingSettings: true, error: 'Configure your mail account and password in Settings before sending.' };
   }
@@ -117,7 +119,7 @@ export const sendEmail = async ({ to, subject, html, text, attachments = [], cam
   const transporter = createTransporter(smtpConfig);
 
   const mailOptions = {
-    from: `"${smtpConfig.fromName || 'EmailPro AI'}" <${smtpConfig.fromEmail || smtpConfig.user || process.env.SMTP_USER || process.env.GMAIL_USER}>`,
+    from: `"${smtpConfig.fromName || 'EmailPro AI'}" <${smtpConfig.fromEmail || smtpConfig.user}>`,
     to,
     subject,
     html: htmlBody,

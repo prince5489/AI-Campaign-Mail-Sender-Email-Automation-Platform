@@ -7,10 +7,10 @@ export const protect = async (req, res, next) => {
   if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
     try {
       token = req.headers.authorization.split(' ')[1];
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'emailpro_ai_jwt_secret_key_2026');
-      req.user = await User.findById(decoded.id).select('-password');
+      const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+      req.user = await User.findById(decoded.id).select('-password -resetPasswordToken -resetPasswordExpire');
 
-      if (!req.user) {
+      if (!req.user || req.user.status !== 'Active' || (decoded.version ?? 0) !== req.user.sessionVersion) {
         return res.status(401).json({ message: 'User account not found' });
       }
 

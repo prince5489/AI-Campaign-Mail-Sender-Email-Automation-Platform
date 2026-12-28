@@ -16,6 +16,7 @@ const app = spawn(process.execPath, ['--import',path('./isolate.mjs'),path('../s
   cwd, stdio: ['ignore','pipe','inherit'],
   env: { PATH:process.env.PATH, NODE_ENV:'production', MONGODB_URI:db.getUri(),
     JWT_SECRET:randomBytes(32).toString('hex'), OWNER_EMAIL:email, INITIAL_PASSWORD:password,
+    GOOGLE_CLIENT_ID:'test-client', APP_URL:'https://example.test', RESEND_API_KEY:'fixture', RESET_FROM:'test@example.test',
     PORT:'0', MAIL_CAPTURE:capture, GEMINI_API_KEY:'', SERVER_URL:'https://example.test' }
 });
 let base, token, checks = 0;
@@ -41,7 +42,7 @@ try {
   await check('health');
   await check('auth/profile','GET',undefined,401);
   await check('auth/login','POST',{email,password:'wrong'},401);
-  await check('auth/google','POST',{},403);
+  await check('auth/google','POST',{},400);
   const owner = await check('auth/login','POST',{email:email.toUpperCase(),password});
   token=owner.token;
   assert.ok(token);
@@ -113,6 +114,72 @@ try {
   assert.deepEqual([stats.sent,stats.opened,stats.clicked],[1,1,1]);
   for(const period of ['Daily','Weekly','Monthly']) assert.equal((await check('reports?period='+period)).metrics.emailsSent,2);
   assert.equal((await check('analytics')).metrics.openRate,50);
+  const member = { email:'second@example.test', password, name:'New member', role:'Admin' };
+  await check('auth/register','POST',{...member,password:'short'},400);
+  const second = await check('auth/register','POST',member,201);
+  assert.equal(second.role,'User');
+  await check('auth/register','POST',{...member,email:member.email.toUpperCase()},409);
+  const privateLead = await check('leads','POST',{companyName:'Only Owner',contactName:'Test',email:'private@example.test'},201);
+  const privateTemplate = await check('templates','POST',{title:'Private',subject:'Private',body:'Private'},201);
+  token = second.token;
+  await check('admin/users','GET',undefined,403);
+  await check('admin/users/'+owner._id,'DELETE',undefined,403);
+  assert.equal((await check('contacts')).total,0);
+  assert.equal((await check('emails/logs')).total,0);
+  assert.equal((await check('campaigns')).length,0);
+  assert.equal((await check('analytics')).metrics.totalContacts,0);
+  assert.equal((await check('templates')).length,0);
+  assert.equal((await check('automation')).length,0);
+  assert.ok(!(await check('leads/export')).includes('Only Owner'));
+  assert.equal((await check('settings')).smtpSettings.user,'');
+  for(const ref of ['campaigns/'+campaign._id,'leads/'+privateLead._id,'templates/'+privateTemplate._id]) {
+    await check(ref,'GET',undefined,404);
+    await check(ref,'PUT',{name:'changed'},404);
+    await check(ref,'DELETE',undefined,404);
+  }
+  await check('contacts/'+contact._id,'PUT',{name:'changed'},404);
+  await check('contacts/bulk-delete','POST',{ids:[contact._id]});
+  await check('automation/'+rule._id,'PUT',{name:'changed'},404);
+  await check('auth/google','POST',{credential:'invalid'},401);
+  await check('auth/google','POST',{credential:'unverified'},403);
+  await check('auth/google','POST',{credential:'linked'},409);
+  await check('auth/google/link','POST',{credential:'verified'},409);
+  assert.equal((await check('auth/google/link','POST',{credential:'linked'}))._id,second._id);
+  assert.equal((await check('auth/google','POST',{credential:'linked'}))._id,second._id);
+  const viaGoogle=await check('auth/google','POST',{credential:'verified'});
+  assert.equal(viaGoogle.role,'User');
+  assert.equal((await check('auth/google','POST',{credential:'verified'}))._id,viaGoogle._id);
+  const recovery=await check('auth/forgot-password','POST',{email:member.email},202);
+  assert.ok(!recovery.resetToken);
+  await check('auth/forgot-password','POST',{email:'absent@example.test'},202);
+  let reset;
+  for(let n=0;n<30&&!reset;n++){
+    await pause(50);
+    try { reset=JSON.parse(readFileSync(capture+'.reset','utf8').trim()); } catch {}
+  }
+  assert.deepEqual(reset.to,[member.email]);
+  const resetToken=reset.text.match(/#([a-f0-9]{64})/)[1];
+  const replacement=randomBytes(20).toString('hex');
+  await check('auth/reset-password','POST',{resetToken,password:replacement});
+  await check('auth/reset-password','POST',{resetToken,password:replacement},400);
+  await check('auth/profile','GET',undefined,401);
+  await check('auth/login','POST',member,401);
+  const signed=await check('auth/login','POST',{email:member.email,password:replacement});
+  token=owner.token;
+  const accounts=await check('admin/users');
+  assert.ok(accounts.every(u=>!u.password&&!u.resetPasswordToken));
+  await check('admin/users/'+second._id,'PUT',{status:'Suspended'});
+  token=signed.token;
+  await check('auth/profile','GET',undefined,401);
+  await check('auth/google','POST',{credential:'linked'},403);
+  token=owner.token;
+  await check('admin/users/'+second._id,'PUT',{status:'Active',role:'Admin'});
+  token=(await check('auth/login','POST',{email:member.email,password:replacement})).token;
+  await check('admin/users');
+  await check('admin/users/'+owner._id,'PUT',{role:'User'},403);
+  token=owner.token;
+  await check('admin/users/'+second._id,'DELETE');
+  assert.equal((await check('contacts')).total,1);
   await check('contacts/'+contact._id,'DELETE');
   console.log('Passed',checks,'HTTP checks with isolated fixtures');
 } finally {
